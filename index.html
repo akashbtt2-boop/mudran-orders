@@ -1,0 +1,2781 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indus Entry Works — Production Data Entry</title>
+<meta name="description" content="Production data entry and automation for printing, paper, lamination, folding, cover, stock and remarks.">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Indus Entry">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231e293b'/><text x='32' y='44' font-size='30' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%2338bdf8'>IW</text></svg>">
+<style>
+:root{
+  --bg:#eef2f8; --panel:#fff; --ink:#0b1220; --ink2:#1e293b; --muted:#5c6c84;
+  --line:#dce4ef; --line2:#eef2f8;
+  --brand:#1e293b; --brand2:#0f172a; --accent:#0284c7; --accent-soft:#e0f2fe;
+  --ok:#15803d; --ok-soft:#dcfce7; --warn:#b45309; --warn-soft:#fef3c7;
+  --bad:#b91c1c; --bad-soft:#fee2e2; --violet:#6d28d9; --violet-soft:#ede9fe;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+h1,h2,h3,h4{margin:0;font-weight:650;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- shell ---------- */
+#shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+#sidebar{
+  background:linear-gradient(180deg,#0f172a,#111c33 60%,#0d1526);
+  color:#cbd5e1;padding:18px 14px 22px;position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;gap:16px;overflow:auto;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 6px 10px}
+.brand .logo{
+  width:38px;height:38px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(145deg,#F2A65A,#B03A2E);color:#fff;font-weight:800;font-size:14px;letter-spacing:.5px;
+  box-shadow:0 6px 16px -6px rgba(14,165,233,.9);
+}
+.brand b{color:#f8fafc;font-size:14.5px;display:block;line-height:1.2}
+.brand span{font-size:11px;color:#7f8ea8;letter-spacing:.04em;text-transform:uppercase}
+.nav-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;color:#64748b;padding:0 8px;margin-top:4px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;
+  color:#b6c2d4;font-size:13.5px;font-weight:500;transition:.12s;border:1px solid transparent;
+}
+nav a .ic{width:18px;height:18px;flex:0 0 auto;opacity:.8}
+nav a:hover{background:rgba(148,163,184,.12);color:#f1f5f9}
+nav a.on{background:linear-gradient(90deg,rgba(56,189,248,.18),rgba(56,189,248,.06));color:#e0f2fe;border-color:rgba(56,189,248,.28)}
+nav a .cnt{margin-left:auto;font-size:11px;color:#7f8ea8;font-variant-numeric:tabular-nums}
+nav a.on .cnt{color:#7dd3fc}
+.side-foot{margin-top:auto;font-size:11px;color:#64748b;padding:10px 8px 0;border-top:1px solid rgba(148,163,184,.14);line-height:1.6}
+.side-foot b{color:#94a3b8;font-weight:600}
+
+#main{min-width:0;display:flex;flex-direction:column}
+#topbar{
+  position:sticky;top:0;z-index:30;background:rgba(238,242,248,.86);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:12px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+}
+#topbar .title{font-size:16px;font-weight:700}
+#topbar .sub{font-size:12px;color:var(--muted)}
+#topbar .spacer{flex:1}
+.sync-pill{
+  display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:5px 11px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);color:var(--muted);cursor:pointer;white-space:nowrap;
+}
+.sync-pill .dot{width:7px;height:7px;border-radius:50%;background:#94a3b8}
+.sync-pill.live .dot{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+#view{padding:20px 22px 60px;max-width:1560px;width:100%}
+
+/* ---------- generic ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.card-h h3{font-size:13.5px}
+.card-h .hint{font-size:11.5px;color:var(--muted);margin-left:auto}
+.card-b{padding:16px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1200px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.g4,.g3,.g2{grid-template-columns:1fr}#shell{grid-template-columns:1fr}#sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}#sidebar nav{flex-direction:row;overflow:auto;flex:1}.nav-label,.side-foot{display:none}}
+
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 15px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.kpi.k-ok:before{background:var(--ok)}.kpi.k-warn:before{background:var(--warn)}
+.kpi.k-bad:before{background:var(--bad)}.kpi.k-violet:before{background:var(--violet)}
+.kpi .l{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.kpi .v{font-size:23px;font-weight:700;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0}
+.kpi .d{font-size:11.5px;color:var(--muted);margin-top:4px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border-radius:9px;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);font-weight:600;font-size:13px;cursor:pointer;
+  transition:.12s;white-space:nowrap;
+}
+.btn:hover{background:#f6f9fe;border-color:#c8d6e8}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:linear-gradient(180deg,#0b6bcb,#0959aa);border-color:#0b6bcb;color:#fff;box-shadow:0 6px 14px -8px rgba(11,107,203,.9)}
+.btn.pri:hover{background:linear-gradient(180deg,#0b76de,#0b63bd)}
+.btn.dark{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.dark:hover{background:#334155}
+.btn.danger{color:var(--bad);border-color:#f3c6c6;background:#fff}
+.btn.danger:hover{background:var(--bad-soft)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:#eef2f8;color:var(--ink)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.icn{width:15px;height:15px;flex:0 0 auto}
+
+.input,.select,textarea.input{
+  width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;
+  outline:none;transition:.12s;font-size:13.5px;
+}
+.input:focus,.select:focus,textarea.input:focus{border-color:#7cb3e8;box-shadow:0 0 0 3px rgba(2,132,199,.13)}
+.input:disabled{background:#f1f5f9;color:#64748b}
+.select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%235c6c84' stroke-width='1.6' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 9px center;padding-right:28px}
+label.fl{display:block;font-size:11.5px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.field{margin-bottom:12px}
+.field .req{color:var(--bad)}
+.auto-tag{display:inline-block;margin-left:6px;font-size:9.5px;letter-spacing:.06em;padding:1px 6px;border-radius:999px;background:var(--accent-soft);color:#0369a1;vertical-align:middle;font-weight:700}
+
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line2);background:#fbfdff;border-radius:var(--r) var(--r) 0 0}
+.toolbar .search{position:relative;flex:1 1 240px;max-width:340px}
+.toolbar .search .input{padding-left:32px}
+.toolbar .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:#94a3b8}
+.toolbar .select{width:auto;min-width:120px;max-width:190px;padding-top:7px;padding-bottom:7px;font-size:12.5px}
+.toolbar .dt{width:auto;padding-top:7px;padding-bottom:7px;font-size:12.5px}
+
+.tablewrap{overflow:auto;scrollbar-width:thin;max-height:calc(100vh - 300px);border-radius:0 0 var(--r) var(--r)}
+table.data{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+table.data th{
+  position:sticky;top:0;z-index:5;background:#f4f8fd;text-align:left;padding:8px 9px;font-size:11px;
+  text-transform:uppercase;letter-spacing:.05em;color:#516381;font-weight:700;white-space:nowrap;
+  border-bottom:1px solid var(--line);cursor:pointer;user-select:none;
+}
+table.data th:hover{background:#e9f1fb}
+table.data th .srt{opacity:.45;font-size:9px}
+table.data th.act .srt{opacity:1;color:var(--accent)}
+table.data td{padding:7px 9px;border-bottom:1px solid var(--line2);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+table.data td.wrap{white-space:normal;min-width:180px}
+table.data tbody tr:hover td{background:#f8fbff}
+table.data tbody tr:last-child td{border-bottom:none}
+table.data td.r{text-align:right;font-variant-numeric:tabular-nums}
+table.data td .muted{color:#94a3b8}
+.rowact{display:flex;gap:4px;justify-content:flex-end}
+.iconbtn{width:26px;height:26px;border-radius:7px;border:1px solid transparent;background:transparent;display:grid;place-items:center;cursor:pointer;color:#64748b}
+.iconbtn:hover{background:#eef2f8;color:var(--ink)}
+.iconbtn.del:hover{background:var(--bad-soft);color:var(--bad)}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:650;background:#eef2f8;color:#475569;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.info{background:var(--accent-soft);color:#0369a1}
+.badge.violet{background:var(--violet-soft);color:var(--violet)}
+
+.pager{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.pager .spacer{flex:1}
+.pager .pg{display:flex;gap:4px;align-items:center}
+.pager button{min-width:30px;height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12.5px;color:var(--ink2)}
+.pager button:hover:not([disabled]){background:#f1f6fd}
+.pager button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.pager button[disabled]{opacity:.4;cursor:default}
+
+.empty{padding:44px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);margin-bottom:4px;font-size:14px}
+
+/* bars */
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:grid;grid-template-columns:132px 1fr 92px;align-items:center;gap:10px;font-size:12.5px}
+.bar-row .lb{color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.bar-track{height:9px;background:#eef2f8;border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#2563eb);transition:width .4s}
+.bar-row .vl{text-align:right;font-variant-numeric:tabular-nums;color:#334155;font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:8px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.col .bx{width:100%;max-width:46px;background:linear-gradient(180deg,#38bdf8,#1d4ed8);border-radius:6px 6px 3px 3px;min-height:3px;transition:height .4s}
+.col .cl{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.donut{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}
+.donut .in{width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;line-height:1.15}
+.donut .in b{font-size:18px;display:block}
+.donut .in span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.legend b{margin-left:auto;font-variant-numeric:tabular-nums}
+
+.feed{display:flex;flex-direction:column}
+.feed-item{display:flex;gap:11px;padding:10px 0;border-bottom:1px dashed var(--line2);font-size:12.5px}
+.feed-item:last-child{border-bottom:none}
+.feed-item .t{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.feed-item .m{flex:1;min-width:0}
+.feed-item .m b{font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;background:#f1f5f9;font-size:11px;color:#475569;font-weight:600}
+
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;background:#f8fafc;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;color:#475569;overflow:auto}
+.hr{height:1px;background:var(--line2);margin:14px 0}
+.note{font-size:12px;color:var(--muted);line-height:1.6}
+.note b{color:var(--ink2)}
+ol.steps{margin:8px 0 0;padding-left:20px;font-size:12.5px;color:#475569;line-height:1.75}
+ol.steps code{background:#f1f5f9;padding:1px 5px;border-radius:5px;font-size:11.5px}
+
+
+
+
+/* ---------- dashboard ---------- */
+.quickgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:900px){.quickgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qbtn{justify-content:center;padding:14px 12px;font-size:13.5px;flex-direction:column;gap:8px;min-height:86px}
+.qbtn svg{width:20px;height:20px;color:#0b6bcb}
+.qbtn:hover{border-color:#93c5fd;background:#f5faff}
+table.pivot th.r,table.pivot td.r{text-align:right}
+table.pivot tfoot td{position:sticky;bottom:0;background:#f4f8fd;border-top:1px solid var(--line);font-weight:600}
+table.pivot tbody td:first-child{position:sticky;left:0;background:#fff}
+table.pivot tfoot td:first-child{position:sticky;left:0;background:#f4f8fd}
+
+/* ---------- column filters ---------- */
+.filt-toggle{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);
+  background:#fff;font-size:12.5px;font-weight:600;color:#475569;cursor:pointer}
+.filt-toggle:hover{background:#f6f9fe}
+.filt-toggle .ft-sw{width:28px;height:16px;border-radius:999px;background:#cbd5e1;position:relative;transition:.15s}
+.filt-toggle .ft-sw:before{content:"";position:absolute;width:12px;height:12px;left:2px;top:2px;border-radius:50%;background:#fff;transition:.15s}
+.filt-toggle.on{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8}
+.filt-toggle.on .ft-sw{background:#2563eb}
+.filt-toggle.on .ft-sw:before{transform:translateX(12px)}
+table.data tr.frow th{background:#f8fafc;padding:4px 6px;border-bottom:1px solid var(--line)}
+table.data th.fth{cursor:default}
+table.data th.fth:hover{background:#f8fafc}
+.fbtn{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 7px;border-radius:6px;border:1px solid var(--line);
+  background:#fff;font-size:11px;font-weight:600;color:#64748b;cursor:pointer;text-transform:none;letter-spacing:0}
+.fbtn:hover{border-color:#93c5fd;color:#1d4ed8}
+.fbtn.on{background:#e0f2fe;border-color:#7dd3fc;color:#0369a1}
+.cfpop{position:fixed;z-index:150;width:280px;background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 24px 60px -20px rgba(9,17,31,.45);padding:10px;font-size:12.5px}
+.cfh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px;color:#334155;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.cfx{margin-left:auto;border:none;background:#f1f5f9;width:22px;height:22px;border-radius:6px;cursor:pointer;color:#64748b;font-size:14px;line-height:1}
+.cfsearch{margin-bottom:8px;padding:6px 9px;font-size:12.5px}
+.cflist{max-height:210px;overflow:auto;border:1px solid var(--line2);border-radius:8px;padding:4px}
+.cfi{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.cfi:hover{background:#f1f5f9}
+.cfi input{width:14px;height:14px;flex:0 0 auto}
+.cfi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfi i{color:#94a3b8;font-style:normal;font-size:11px}
+.cff{display:flex;gap:6px;margin-top:8px}
+.cff .btn{flex:1;justify-content:center}
+.cellinput{width:100%;padding:3px 6px;border:1px solid #7cb3e8;border-radius:6px;font-size:12px;outline:none;box-shadow:0 0 0 2px rgba(2,132,199,.15)}
+table.data td.bc.ed{cursor:cell}
+table.data td.bc.ed:hover{background:#f0f9ff;box-shadow:inset 0 0 0 1px #bae6fd}
+
+/* ---------- auth ---------- */
+#authScreen{display:none;position:fixed;inset:0;z-index:90;align-items:center;justify-content:center;
+  background:radial-gradient(1200px 600px at 50% -10%,#1e3a5f 0%,#0f172a 45%,#0a1020 100%);padding:22px}
+body:not(.authed) #authScreen{display:flex}
+body:not(.authed) #shell{display:none}
+.authcard{width:min(430px,100%);background:#fff;border-radius:18px;padding:26px 26px 20px;
+  box-shadow:0 40px 90px -30px rgba(2,8,20,.8)}
+.authbrand{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.authbrand .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#F2A65A,#B03A2E);color:#fff;font-weight:800;font-size:15px}
+.authbrand b{display:block;font-size:15.5px;line-height:1.2}
+.authbrand span{font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.authtabs{display:flex;gap:4px;background:#eef2f8;padding:4px;border-radius:10px;margin-bottom:16px}
+.authtabs button{flex:1;border:none;background:transparent;padding:8px;border-radius:7px;font-size:13px;font-weight:600;color:#64748b;cursor:pointer}
+.authtabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.authform .fl{margin-top:10px}
+.authform .input{margin-bottom:2px}
+.authmsg{min-height:18px;font-size:12.5px;margin-top:12px;color:var(--muted)}
+.authmsg.bad{color:var(--bad)}.authmsg.ok{color:var(--ok)}
+.authfoot{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);font-size:12px;color:var(--muted)}
+.linkbtn{background:none;border:none;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;padding:0}
+#loadScreen{display:none;position:fixed;inset:0;z-index:95;background:rgba(238,242,248,.86);backdrop-filter:blur(3px);
+  align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#334155;font-size:13.5px}
+#loadScreen.on{display:flex}
+#loadScreen .spin{width:26px;height:26px;border-width:3px;border-color:#cbd5e1;border-top-color:#0b6bcb}
+
+/* ---------- user bits ---------- */
+.avatar{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:15px;
+  background:linear-gradient(145deg,#38bdf8,#2563eb);color:#fff;flex:0 0 auto}
+.avatar.sm{width:26px;height:26px;border-radius:8px;font-size:11px}
+.sw{position:relative;display:inline-block;width:34px;height:19px;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.15s}
+.sw span:before{content:"";position:absolute;width:15px;height:15px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw input:checked+span{background:#16a34a}
+.sw input:checked+span:before{transform:translateX(15px)}
+.sw input:disabled+span{opacity:.45}
+.cbx{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#475569;margin-top:8px}
+.cbx input{width:15px;height:15px}
+
+/* book name banner */
+.bookbanner{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;
+  background:linear-gradient(180deg,#f7fbff,#eef5ff);border:1px solid #cfe0f7;border-radius:12px;
+  padding:12px 16px;margin-bottom:14px}
+.bookbanner .bk-code{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#64748b;font-weight:700}
+.bookbanner .bk-name{font-size:19px;font-weight:700;color:#0b1220;line-height:1.35;letter-spacing:-.01em}
+.bookbanner .bk-name.empty{font-size:13px;font-weight:500;color:#64748b}
+@media(max-width:760px){.bookbanner .bk-name{font-size:16px}}
+
+/* modal */
+#modalRoot{position:fixed;inset:0;z-index:80;display:none}
+#modalRoot.on{display:block}
+.mback{position:absolute;inset:0;background:rgba(9,17,31,.5);backdrop-filter:blur(2px)}
+.modal{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(880px,94vw);max-height:92vh;
+  background:#fff;border-radius:16px;box-shadow:0 30px 80px -20px rgba(9,17,31,.5);display:flex;flex-direction:column;overflow:hidden;
+}
+.modal-h{padding:16px 20px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:12px}
+.modal-h h3{font-size:15.5px}
+.modal-h .x{margin-left:auto;width:32px;height:32px;border-radius:9px;border:none;background:#f1f5f9;cursor:pointer;display:grid;place-items:center;color:#64748b}
+.modal-h .x:hover{background:#e2e8f0;color:var(--ink)}
+.modal-b{padding:18px 20px;overflow:auto}
+.modal-f{padding:14px 20px;border-top:1px solid var(--line2);display:flex;gap:10px;align-items:center;background:#fbfdff}
+.modal-f .spacer{flex:1}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+@media(max-width:760px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fgrid .span2{grid-column:span 2}
+.fgrid .span3{grid-column:1/-1}
+@media(max-width:760px){.fgrid .span3{grid-column:1/-1}}
+.calcbox{background:linear-gradient(180deg,#f0f9ff,#eaf6ff);border:1px solid #bfe3fb;border-radius:10px;padding:11px 13px;display:flex;gap:18px;flex-wrap:wrap;margin:2px 0 14px}
+.calcbox div{font-size:12px;color:#0c4a6e}
+.calcbox b{display:block;font-size:16px;color:#075985;font-variant-numeric:tabular-nums;margin-top:2px}
+
+/* toast */
+#toastRoot{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.toast{background:#0f172a;color:#e2e8f0;padding:11px 15px;border-radius:11px;font-size:13px;box-shadow:0 16px 40px -14px rgba(0,0,0,.6);display:flex;align-items:center;gap:10px;animation:tin .22s ease}
+.toast.ok{background:#14532d}.toast.bad{background:#7f1d1d}.toast.warn{background:#78350f}
+.toast button{background:rgba(255,255,255,.16);border:none;color:#fff;padding:3px 9px;border-radius:7px;cursor:pointer;font-size:12px}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media print{#sidebar,#topbar,.toolbar,.pager,.rowact{display:none!important}#shell{grid-template-columns:1fr}.tablewrap{max-height:none}}
+
+/* ================= THEME: light (Amazon / Flipkart style) ================= */
+:root{
+  --bg:#f3f4f6; --panel:#ffffff; --ink:#0f172a; --ink2:#1f2937; --muted:#6b7280;
+  --line:#e5e7eb; --line2:#f1f3f6;
+  --brand:#131a22; --brand2:#0b1220; --accent:#f7941d; --accent-soft:#fff4e3;
+  --ok:#067647; --ok-soft:#e7f6ee; --warn:#b54708; --warn-soft:#fef3e6;
+  --bad:#b42318; --bad-soft:#fdecea; --violet:#5925dc; --violet-soft:#f0ecfd;
+  --saffron:#ff9900; --saffron-2:#ffb84d; --gold:#eab308; --brick:#e47911; --maroon:#131a22;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px -8px rgba(16,24,40,.14);
+}
+body{background:var(--bg)}
+#sidebar{background:#fff;border-right:1px solid var(--line);box-shadow:none}
+.brand{border-bottom:1px solid var(--line2);padding-bottom:14px;margin-bottom:4px}
+.brand .logo{background:linear-gradient(145deg,#ffb84d,#f7941d);color:#131a22;box-shadow:none}
+.brand b{color:#111827}
+.brand span{color:#9aa3af}
+.nav-label{color:#9aa3af}
+nav a{color:#374151;font-weight:500}
+nav a:hover{background:#f6f7f9;color:#111827}
+nav a.on{background:#fff4e3;color:#b45309;border-color:#ffe0b2;box-shadow:inset 3px 0 0 var(--accent)}
+nav a.on .cnt{color:#b45309}
+nav a .cnt{color:#9aa3af}
+.side-foot{color:#9aa3af;border-top-color:var(--line)}
+.foot-user{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.fu-txt{min-width:0}
+.fu-txt b{display:block;color:#111827;font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-txt small{color:#9aa3af;font-size:11px}
+.side-foot .fu-txt b{color:#111827}
+.side-foot b{color:#6b7280}
+.side-foot .btn.ghost{color:#6b7280;border-color:var(--line)}
+#topbar{background:#fff;border-bottom-color:var(--line);backdrop-filter:none}
+#topbar .title{color:#111827}
+.btn{border-color:#d5d9e0;color:#1f2937;background:#fff}
+.btn:hover{background:#f7f8fa;border-color:#c6ccd6}
+.btn.pri{background:linear-gradient(180deg,#ffb02e,#f7941d);border-color:#ef8a0c;color:#1f1300;font-weight:700;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.btn.pri:hover{background:linear-gradient(180deg,#ffbe55,#f79a22)}
+.btn.dark{background:#131a22;border-color:#131a22;color:#fff}
+.btn.dark:hover{background:#28313c}
+.btn.danger{color:#b42318;border-color:#f3c6c2;background:#fff}
+.kpi{background:#fff;border-color:var(--line)}
+.kpi:before{background:#f7941d}
+.kpi.k-ok:before{background:#12b76a}
+.kpi.k-warn:before{background:#f79009}
+.kpi.k-bad:before{background:#f04438}
+.kpi.k-violet:before{background:#7a5af8}
+.kpi .l{color:#6b7280}
+.kpi .v{color:#111827}
+.bar-fill{background:linear-gradient(90deg,#ffb84d,#f7941d)}
+.col .bx{background:linear-gradient(180deg,#ffc266,#f7941d)}
+.donut .in b{color:#111827}
+table.data th{background:#f9fafb;color:#6b7280;border-bottom-color:var(--line)}
+table.data th:hover{background:#f3f4f6}
+table.data td{border-bottom-color:var(--line2);color:#1f2937}
+table.data tbody tr:hover td{background:#fafbfc}
+table.data tr.frow th{background:#f9fafb}
+.badge{background:#f3f4f6;color:#4b5563}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.info{background:#e8f1ff;color:#1d4ed8}
+.badge.violet{background:var(--violet-soft);color:var(--violet)}
+.toolbar{background:#fff;border-bottom-color:var(--line2)}
+.pager{border-top-color:var(--line2);color:#6b7280}
+.pager button{background:#fff;border-color:var(--line);color:#374151}
+.pager button.on{background:#131a22;border-color:#131a22;color:#fff}
+.chip{background:#f3f4f6;color:#4b5563}
+.avatar{background:linear-gradient(145deg,#ffb84d,#f7941d);color:#131a22}
+.formula{background:#f9fafb;border-color:var(--line);color:#4b5563}
+.qbtn{border-color:var(--line)}
+.qbtn svg{color:#f7941d}
+.qbtn:hover{border-color:#ffd8a8;background:#fffaf3}
+table.pivot tfoot td{background:#f9fafb;border-top-color:var(--line)}
+table.pivot tbody td:first-child{background:#fff}
+table.pivot tfoot td:first-child{background:#f9fafb}
+.fbtn{background:#fff;border-color:var(--line);color:#4b5563}
+.fbtn:hover{border-color:#ffd8a8;color:#b45309}
+.fbtn.on{background:#fff4e3;border-color:#ffd8a8;color:#b45309}
+.filt-toggle{background:#fff;border-color:var(--line);color:#4b5563}
+.filt-toggle:hover{background:#f7f8fa}
+.filt-toggle.on{background:#fff4e3;border-color:#ffd8a8;color:#b45309}
+.filt-toggle.on .ft-sw{background:#f7941d}
+.cfpop{border-color:var(--line);box-shadow:0 18px 44px -18px rgba(16,24,40,.35)}
+.cfpop .cfh{color:#374151}
+.cfi:hover{background:#f7f8fa}
+.cflist{border-color:var(--line2)}
+.input,.select,textarea.input{border-color:#d5d9e0;background:#fff}
+.input:focus,.select:focus,textarea.input:focus{border-color:#f7941d;box-shadow:0 0 0 3px rgba(247,148,29,.18)}
+.sync-pill{background:#fff;border-color:var(--line);color:#4b5563}
+.sync-pill.live .dot{background:#12b76a;box-shadow:0 0 0 3px rgba(18,183,106,.16)}
+#authScreen{background:linear-gradient(180deg,#fff 0%,#eef1f5 100%)}
+.authcard{background:#fff;box-shadow:0 18px 50px -22px rgba(16,24,40,.35);border:1px solid var(--line)}
+.authbrand .logo{background:linear-gradient(145deg,#ffb84d,#f7941d);color:#131a22}
+.authtabs{background:#f3f4f6}
+.authtabs button{color:#6b7280}
+.authtabs button.on{background:#fff;color:#111827;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.modal-h,.modal-f{border-color:var(--line2)}
+.modal-f{background:#fafbfc}
+.calcbox{background:#fff8ee;border-color:#ffe0b2}
+.calcbox b,.calcbox div{color:#8a4b00}
+.sw input:checked+span{background:#12b76a}
+</style>
+</head>
+<body>
+<div id="shell">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="logo">IW</div>
+      <div>
+        <b>Indus Entry Works</b>
+        <span>Production data</span>
+      </div>
+    </div>
+    <div class="nav-label">Overview</div>
+    <nav id="navMain"></nav>
+    <div class="nav-label">Data entry</div>
+    <nav id="navSheets"></nav>
+    <div class="side-foot">
+      <div id="footUser"></div>
+      <b id="footRows">—</b> records loaded<br>
+      Source: master workbook<br>
+      <span id="footSaved">Saved locally</span>
+    </div>
+  </aside>
+  <main id="main">
+    <div id="topbar">
+      <div>
+        <div class="title" id="tbTitle">Dashboard</div>
+        <div class="sub" id="tbSub">Production overview</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="sync-pill" id="syncPill" title="Google Sheets connection"><span class="dot"></span><span id="syncPillTxt">Local only</span></button>
+      <button class="btn sm" id="btnExportPage" title="Export current table as CSV">Export CSV</button>
+      <button class="btn pri sm" id="btnNewTop">New entry</button>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="authScreen">
+  <div class="authcard">
+    <div class="authbrand">
+      <div class="logo">IW</div>
+      <div><b>Indus Entry Works</b><span>Production data</span></div>
+    </div>
+    <div class="authtabs">
+      <button data-authtab="login" class="on">Sign in</button>
+      <button data-authtab="signup">Create account</button>
+    </div>
+    <form id="loginForm" class="authform">
+      <label class="fl">User ID</label>
+      <input class="input" id="loginUser" autocomplete="username" autocapitalize="none">
+      <label class="fl">Password</label>
+      <input class="input" id="loginPass" type="password" autocomplete="current-password">
+      <button class="btn pri" type="submit" style="width:100%;margin-top:14px">Sign in</button>
+    </form>
+    <form id="signupForm" class="authform" hidden>
+      <label class="fl">Full name</label>
+      <input class="input" id="suName" autocomplete="name">
+      <label class="fl">User ID</label>
+      <input class="input" id="suUser" autocomplete="username" autocapitalize="none">
+      <label class="fl">Password</label>
+      <input class="input" id="suPass" type="password" autocomplete="new-password">
+      <label class="fl">Confirm password</label>
+      <input class="input" id="suPass2" type="password" autocomplete="new-password">
+      <button class="btn pri" type="submit" style="width:100%;margin-top:14px">Create account</button>
+      <p class="note" style="margin-top:10px">An administrator has to approve the account before your first sign-in.</p>
+    </form>
+    <div class="authmsg" id="authMsg"></div>
+    <div class="authfoot"><span id="backendState"></span><span class="note" style="margin-left:auto">Indus Entry Works</span></div>
+  </div>
+</div>
+<div id="loadScreen"><span class="spin"></span><span>Loading data from your sheet…</span></div>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+   Indus Entry Works — production data entry app
+   All seed data comes from data.js (window.SEED_DATA), extracted row-for-row
+   from the master workbook "Indus Entry Works_Working.xlsx".
+   ========================================================================= */
+
+/* ---------------------------------------------------------------- schemas */
+const SCHEMAS = {
+  printing: {
+    label: 'Printing', tab: 'Printing', icon: 'print',
+    sub: 'Offset machine entries — quantity and weight are calculated for you.',
+    cols: [
+      { k:'date', l:'Date', hdr:'Date', t:'date', req:true, w:96 },
+      { k:'machine', l:'Machine', hdr:'Machine', t:'text', facet:true, req:true, w:84 },
+      { k:'code', l:'Code', hdr:'Code', t:'text', w:74 },
+      { k:'bookName', l:'Book Name', hdr:'Book Name', t:'text', wide:true, book:'code' },
+      { k:'type', l:'Type', hdr:'Type', t:'text', facet:true, w:96 },
+      { k:'length', l:'Length (m)', hdr:'Length', t:'num', step:'0.001', dp:3, w:84 },
+      { k:'width', l:'Width (m)', hdr:'Width', t:'num', step:'0.001', dp:3, w:78 },
+      { k:'gsm', l:'GSM', hdr:'GSM', t:'num', dp:0, w:64 },
+      { k:'impression', l:'Impression', hdr:'Impression', t:'num', dp:0, w:96 },
+      { k:'paperPart', l:'Paper Part', hdr:'Paper Part', t:'num', dp:0, w:88 },
+      { k:'printSides', l:'Print Sides', hdr:'Print Sides', t:'num', dp:0, w:88 },
+      { k:'quantity', l:'Quantity', hdr:'Quantity', t:'num', dp:0, auto:true, w:90 },
+      { k:'weight', l:'Weight (KG)', hdr:'Weight (KG)', t:'num', dp:3, auto:true, w:104 },
+      { k:'remarks', l:'Remarks', hdr:'Remarks', t:'textarea', wide:true },
+      { k:'operator', l:'Operator', hdr:'Operator', t:'text', facet:true, w:120 }
+    ]
+  },
+  paper: {
+    label: 'Paper Sheet', tab: 'Paper Sheet', icon: 'paper',
+    sub: 'Paper issue entries — sheets and weight are calculated for you.',
+    cols: [
+      { k:'date', l:'Date', hdr:'Date', t:'date', req:true, w:96 },
+      { k:'code', l:'Code', hdr:'Code', t:'text', w:74 },
+      { k:'bookName', l:'Book Name', hdr:'Book Name', t:'text', wide:true, book:'code' },
+      { k:'content', l:'Content', hdr:'Content', t:'text', facet:true, w:96 },
+      { k:'mill', l:'Mill', hdr:'Mill', t:'text', facet:true, w:110 },
+      { k:'length', l:'Length (mm)', hdr:'Length', t:'num', dp:1, w:96 },
+      { k:'width', l:'Width (mm)', hdr:'Width', t:'num', dp:1, w:90 },
+      { k:'gsm', l:'GSM', hdr:'GSM', t:'num', dp:0, w:64 },
+      { k:'qtyReam', l:'Qty (Ream)', hdr:'QTY (Ream)', t:'num', dp:0, w:92 },
+      { k:'qtySheet', l:'Qty (Sheet)', hdr:'QTY(Sheet)', t:'num', dp:0, w:92 },
+      { k:'part', l:'Part', hdr:'Part', t:'text', w:88 },
+      { k:'actualSheets', l:'Actual Sheets', hdr:'Actual Sheets', t:'num', dp:0, auto:true, w:104 },
+      { k:'paperIssue', l:'Paper Issue', hdr:'Papper Issue', t:'bool', w:92 },
+      { k:'partialIssued', l:'Partial Issued', hdr:'Partial Issued', t:'text', w:110 },
+      { k:'weight', l:'Weight (KG)', hdr:'Weight', t:'num', dp:3, auto:true, w:104 }
+    ]
+  },
+  lamination: {
+    label: 'Lamination', tab: 'Lamination', icon: 'lam',
+    sub: 'Lamination machine entries.',
+    cols: [
+      { k:'date', l:'Date', hdr:'Date', t:'date', req:true, w:96 },
+      { k:'machine', l:'Machine', hdr:'Machine', t:'text', facet:true, req:true, w:104 },
+      { k:'code', l:'Code', hdr:'Code ', t:'text', w:74 },
+      { k:'bookName', l:'Book Name', hdr:'Book Name', t:'text', wide:true, book:'code' },
+      { k:'content', l:'Content', hdr:'Content', t:'text', facet:true, w:96 },
+      { k:'qty', l:'QTY', hdr:'QTY', t:'num', dp:0, w:90 },
+      { k:'remarks', l:'Remarks', hdr:'Remarks', t:'text', facet:true, w:200 },
+      { k:'operator', l:'Operator', hdr:'Operator', t:'text', facet:true, w:130 }
+    ]
+  },
+  folding: {
+    label: 'Folding', tab: 'Folding', icon: 'fold',
+    sub: 'Folding machine entries.',
+    cols: [
+      { k:'date', l:'Date', hdr:'Date ', t:'date', req:true, w:96 },
+      { k:'machine', l:'Machine', hdr:'Machine', t:'text', facet:true, req:true, w:130 },
+      { k:'code', l:'Code', hdr:'Code ', t:'text', w:90 },
+      { k:'bookName', l:'Book Name', hdr:'Book Name', t:'text', wide:true, book:'code' },
+      { k:'content', l:'Content', hdr:'Content', t:'text', facet:true, w:96 },
+      { k:'formNo', l:'Form No.', hdr:'Form No.', t:'text', w:84 },
+      { k:'qty', l:'QTY', hdr:'QTY', t:'num', dp:0, w:96 },
+      { k:'entryMark', l:'Entry Mark', hdr:'Entry Mark', t:'text', facet:true, w:130 },
+      { k:'operators', l:'Operators', hdr:'Operators', t:'text', facet:true, w:130 }
+    ]
+  },
+  mixcover: {
+    label: 'Mix Cover Data', tab: 'Mix Cover Data', icon: 'mix', special: true,
+    sub: 'Cover requirement vs printing — pending and status are calculated.',
+    cols: [
+      { k:'date', l:'Date', hdr:'Date', t:'date', req:true, w:96 },
+      { k:'bookCode', l:'Book Code', hdr:'Book Code ', t:'text', w:96 },
+      { k:'bookName', l:'Book Name', hdr:'Book Name', t:'text', wide:true, book:'bookCode' },
+      { k:'required', l:'Required', hdr:'Required ', t:'num', dp:0, w:96 },
+      { k:'printed', l:'Printed', hdr:'Printed ', t:'num', dp:0, w:96 },
+      { k:'pending', l:'Pending', hdr:'Pending', t:'num', dp:0, auto:true, w:96 },
+      { k:'doubleId', l:'Double Identification', hdr:'Double Identification', t:'text', facet:true, w:140 },
+      { k:'status', l:'Status', hdr:'Status', t:'text', facet:true, w:104 }
+    ]
+  },
+  stock: {
+    label: 'Stock Data', tab: 'Stock Data', icon: 'stock',
+    sub: 'Opening stock per code, with live consumption from printing entries.',
+    cols: [
+      { k:'code', l:'Code', hdr:'Code', t:'text', req:true, w:90 },
+      { k:'bookName', l:'Book Name', hdr:'Book Name', t:'text', wide:true, book:'code' },
+      { k:'content', l:'Content', hdr:'Content', t:'text', facet:true, w:110 },
+      { k:'stock', l:'Stock', hdr:'Stock', t:'num', dp:0, w:110 },
+      { k:'status', l:'Status', hdr:'Status', t:'text', facet:true, w:110 }
+    ],
+    extra: [
+      { k:'_consumed', l:'Consumed', dp:0 },
+      { k:'_remaining', l:'Balance', dp:0 }
+    ]
+  },
+  remarks: {
+    label: 'Remarks', tab: 'Remarks', icon: 'note', special: true,
+    sub: 'Job-card remarks per code. (Hidden tab in the master workbook.)',
+    cols: [
+      { k:'code', l:'Code', hdr:'Code ', t:'text', w:96 },
+      { k:'bookName', l:'Book Name', hdr:'Book Name', t:'text', wide:true, book:'code' },
+      { k:'remarks', l:'Remarks', hdr:'Remarks', t:'textarea', wide:true },
+      { k:'entryStatus', l:'Entry Status', hdr:'Entry Status', t:'text', facet:true, w:120 }
+    ],
+    extra: [ { k:'_jobs', l:'Printing rows', dp:0 } ]
+  }
+};
+const SHEET_ORDER = ['printing','paper','lamination','folding','mixcover','stock','remarks'];
+
+/* ------------------------------------------------------------------ utils */
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if (v === null || v === undefined || v === '') return 0; const n = Number(v); return isFinite(n) ? n : 0; };
+const isNum = v => v !== null && v !== undefined && v !== '' && isFinite(Number(v));
+const rnd = (v, d) => { const p = Math.pow(10, d == null ? 3 : d); return Math.round((Number(v) + Number.EPSILON) * p) / p; };
+const fmtNum = (v, dp) => {
+  if (v === null || v === undefined || v === '') return '';
+  if (!isNum(v)) return String(v);
+  const d = dp == null ? 2 : dp;
+  return Number(v).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: d });
+};
+const fmtDate = iso => {
+  if (!iso) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : String(iso);
+};
+const todayISO = () => { const d = new Date(); const p = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+const monthKey = iso => (iso ? String(iso).slice(0,7) : '');
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthLabel = k => { if (!k) return '—'; const [y,m] = k.split('-'); return MONTHS[Number(m)-1] + ' ' + String(y).slice(2); };
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const sum = (arr, f) => arr.reduce((a, r) => a + num(f(r)), 0);
+const uid = p => p + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+
+/* ------------------------------------------------------------------ store */
+const DB_KEY = 'iew.db.v1';
+const META_KEY = 'iew.meta.v2';
+const SHEET_KEY = k => 'iew.s.' + k;
+let DB = null;
+
+function blankDB() {
+  return { v: 2, seeded: true, sheets: {}, settings: { backendUrl: '' }, log: [] };
+}
+function loadDB() {
+  const d = blankDB();
+  try {
+    const meta = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+    if (meta && meta.settings) {
+      d.settings = Object.assign({ backendUrl: '' }, meta.settings);
+      if (meta.bookMap) d.bookMap = meta.bookMap;
+    } else {
+      const old = JSON.parse(localStorage.getItem(DB_KEY) || 'null');
+      if (old && old.settings) d.settings = Object.assign({ backendUrl: '' }, old.settings);
+    }
+  } catch (e) {}
+  return d;
+}
+function saveMeta() {
+  try {
+    localStorage.setItem(META_KEY, JSON.stringify({ settings: DB.settings, bookMap: DB.bookMap || null }));
+  } catch (e) {}
+}
+function saveSheet(k) {
+  try { localStorage.setItem(SHEET_KEY(k), JSON.stringify(DB.sheets[k] || [])); }
+  catch (e) { toast('Browser storage is full — export a backup from Settings.', 'bad'); }
+}
+let saveTimer = null;
+function saveDB(immediate) {
+  clearTimeout(saveTimer);
+  const write = () => {
+    saveMeta();
+    const el = $('#footSaved');
+    if (el) el.textContent = 'Saved · ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  };
+  if (immediate) write(); else saveTimer = setTimeout(write, 400);
+}
+const rowsOf = k => {
+  if (!DB.sheets[k]) {
+    try {
+      const raw = localStorage.getItem(SHEET_KEY(k));
+      DB.sheets[k] = raw ? JSON.parse(raw) : [];
+    } catch (e) { DB.sheets[k] = []; }
+  }
+  return DB.sheets[k];
+};
+const totalRows = () => SHEET_ORDER.reduce((a, k) => a + rowsOf(k).length, 0);
+
+/* -------------------------------------------------------------- derivation */
+function derive(sheet, r) {
+  const out = {};
+  if (sheet === 'printing') {
+    const div = (num(r.paperPart) || 1) * (num(r.printSides) || 1);
+    const q = num(r.impression) / div;
+    out.quantity = rnd(q, 3);
+    out.weight = rnd(q * num(r.length) * num(r.width) * num(r.gsm) / 1000, 4);
+  } else if (sheet === 'paper') {
+    const actual = num(r.qtyReam) * 500 + num(r.qtySheet);
+    out.actualSheets = rnd(actual, 3);
+    out.weight = rnd(actual * (num(r.length) / 1000) * (num(r.width) / 1000) * num(r.gsm) / 1000, 4);
+  }
+  return out;
+}
+/* Pending = Required − printed for this entry group (its row + following blank-code rows) */
+function pendingAt(list, i) {
+  const r = list[i];
+  if (!r || r.bookCode === null || r.bookCode === undefined || r.bookCode === '') return null;
+  let grp = num(r.printed);
+  for (let j = i + 1; j < list.length; j++) {
+    const b = list[j].bookCode;
+    if (b !== null && b !== undefined && b !== '') break;
+    grp += num(list[j].printed);
+  }
+  return rnd(num(r.required) - grp, 3);
+}
+function applyDerived(sheet, row) {
+  const d = derive(sheet, row);
+  Object.keys(d).forEach(k => { row[k] = d[k]; });
+  if (sheet === 'mixcover') {
+    const list = rowsOf('mixcover');
+    const i = list.indexOf(row);
+    row.pending = i >= 0 ? pendingAt(list, i) : rnd(num(row.required) - num(row.printed), 3);
+  }
+  return row;
+}
+function recomputeAll(sheet) {
+  const list = rowsOf(sheet);
+  if (sheet === 'printing' || sheet === 'paper') list.forEach(r => applyDerived(sheet, r));
+  if (sheet === 'mixcover') list.forEach((r, i) => { if (r.bookCode !== null && r.bookCode !== '') r.pending = pendingAt(list, i); });
+}
+
+/* --------------------------------------------------------------- computed */
+let _stockCache = null, _jobsCache = null;
+function invalidateCaches() { _stockCache = null; _jobsCache = null; }
+const PERIODS = { month:'This month', m3:'Last 3 months', m6:'Last 6 months', year:'This year', all:'All time' };
+function periodStart(p) {
+  const d = new Date();
+  const iso = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  if (p === 'month') return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01';
+  if (p === 'm3') return iso(new Date(d.getFullYear(), d.getMonth() - 2, 1));
+  if (p === 'm6') return iso(new Date(d.getFullYear(), d.getMonth() - 5, 1));
+  if (p === 'year') return d.getFullYear() + '-01-01';
+  return null;
+}
+function consumptionByCode() {
+  const p = UI.stockPeriod || 'month';
+  if (_stockCache && _stockCache.p === p) return _stockCache.map;
+  const from = periodStart(p);
+  const m = {};
+  rowsOf('printing').forEach(r => {
+    const k = String(r.code == null ? '' : r.code).trim();
+    if (!k) return;
+    if (from && String(r.date || '') < from) return;
+    m[k] = (m[k] || 0) + num(r.quantity);
+  });
+  _stockCache = { p, map: m };
+  return m;
+}
+function printingRowsByCode() {
+  if (_jobsCache) return _jobsCache;
+  const m = {};
+  rowsOf('printing').forEach(r => {
+    const k = String(r.code == null ? '' : r.code).trim();
+    if (!k) return;
+    m[k] = (m[k] || 0) + 1;
+  });
+  _jobsCache = m;
+  return m;
+}
+function extraValue(sheet, row, key) {
+  if (sheet === 'stock') {
+    const code = String(row.code == null ? '' : row.code).trim();
+    const cons = consumptionByCode()[code] || 0;
+    if (key === '_consumed') return cons;
+    if (key === '_remaining') return num(row.stock) - cons;
+  }
+  if (sheet === 'remarks' && key === '_jobs') {
+    return printingRowsByCode()[String(row.code == null ? '' : row.code).trim()] || 0;
+  }
+  return '';
+}
+
+/* --------------------------------------------------------------- ui state */
+const UI = { sheet: null, page: 'dashboard', state: {}, stockPeriod: 'month', formSheet: null,
+  filtersOn: {}, book: null, bookTimer: null };
+function st(sheet) {
+  if (!UI.state[sheet]) {
+    UI.state[sheet] = { q: '', codeQ: '', facets: {}, colFilters: {}, from: '', to: '', sort: null, page: 1, size: 50 };
+  }
+  return UI.state[sheet];
+}
+
+/* ------------------------------------------------------------------ toast */
+function toast(msg, kind, actionLabel, action) {
+  const root = $('#toastRoot');
+  const t = document.createElement('div');
+  t.className = 'toast ' + (kind || '');
+  t.innerHTML = '<span>' + esc(msg) + '</span>';
+  if (actionLabel) {
+    const b = document.createElement('button');
+    b.textContent = actionLabel;
+    b.onclick = () => { action(); t.remove(); };
+    t.appendChild(b);
+  }
+  root.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 320); }, actionLabel ? 7000 : 3200);
+}
+
+/* ------------------------------------------------------------------ icons */
+const ICONS = {
+  dash:'<path d="M3 13h8V3H3v10Zm10 8h8V11h-8v10ZM3 21h8v-6H3v6Zm10-12h8V3h-8v6Z"/>',
+  print:'<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M6 14h12v7H6v-7Z"/>',
+  paper:'<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4Zm0 0v4h4M9 12h6M9 16h6"/>',
+  lam:'<path d="M3 7h18v10H3zM7 7v10M17 7v10"/>',
+  fold:'<path d="M4 5h7l3 7-3 7H4V5Zm16 0h-3l-2 4 2 4h3V5Z"/>',
+  mix:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+  stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5V8Zm9-5v18M3 8l9 5 9-5"/>',
+  note:'<path d="M5 3h9l5 5v13H5V3Zm9 0v5h5M8 13h8M8 17h5"/>',
+  book:'<path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4V4Zm16 0h-7a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7V4Z"/>',
+  filter:'<path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/>',
+  people:'<path d="M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 9v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  gear:'<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8-3a8 8 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a8 8 0 0 0-2.2-1.3L14.8 3H9.2l-.5 2.4A8 8 0 0 0 6.5 6.7l-2.4-1-2 3.4 2 1.6a8 8 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a8 8 0 0 0 2.2 1.3l.5 2.4h5.6l.5-2.4a8 8 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.06-.43.1-.86.1-1.3Z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  edit:'<path d="M4 20h4l10-10-4-4L4 16v4Zm12-14 2-2 4 4-2 2-4-4Z"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',
+  down:'<path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  check:'<path d="M4 12l5 5L20 6"/>',
+  cloud:'<path d="M7 18a4 4 0 0 1 .6-8A6 6 0 0 1 19 10a4 4 0 0 1 0 8H7Z"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/>',
+  up:'<path d="M12 21V8m0 0 5 5m-5-5-5 5M4 3h16"/>'
+};
+const svg = (name, cls) => '<svg class="' + (cls || 'icn') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
+
+/* ----------------------------------------------------------------- router */
+function go(hash) { location.hash = hash; }
+function route() {
+  const h = (location.hash || '#/dashboard').replace(/^#\/?/, '');
+  const [page, arg] = h.split('/');
+  UI.page = page || 'dashboard';
+  UI.sheet = SCHEMAS[page] ? page : null;
+  paintNav();
+  if (SCHEMAS[page]) {
+    if (SCHEMAS[page].special && !can('seeSpecial')) { location.hash = '#/dashboard'; return; }
+    renderSheetPage(page);
+  }
+  else if (page === 'mudran') renderMudran();
+  else if (page === 'users') { if (isAdmin()) renderUsers(); else { UI.page = 'dashboard'; renderDashboard(); } }
+  else if (page === 'settings') renderSettings();
+  else renderDashboard();
+  window.scrollTo(0, 0);
+}
+function paintNav() {
+  const u = me();
+  const dash = '<a href="#/dashboard" class="' + (UI.page === 'dashboard' ? 'on' : '') + '">' + svg('dash') + 'Dashboard</a>';
+  const users = isAdmin() ? '<a href="#/users" class="' + (UI.page === 'users' ? 'on' : '') + '">' + svg('people') + 'Users &amp; access</a>' : '';
+  const set = '<a href="#/settings" class="' + (UI.page === 'settings' ? 'on' : '') + '">' + svg('gear') + 'Settings</a>';
+  $('#navMain').innerHTML = dash + users + set;
+  const books = '<a href="#/mudran" class="' + (UI.page === 'mudran' ? 'on' : '') + '">' + svg('book') + 'Mudran Orders</a>';
+  $('#navSheets').innerHTML = books + SHEET_ORDER.filter(k => !SCHEMAS[k].special || can('seeSpecial')).map(k => {
+    const sc = SCHEMAS[k];
+    return '<a href="#/' + k + '" class="' + (UI.sheet === k ? 'on' : '') + '">' + svg(sc.icon) +
+      esc(sc.label) + '<span class="cnt">' + rowsOf(k).length + '</span></a>';
+  }).join('');
+  $('#footRows').textContent = totalRows().toLocaleString('en-IN');
+  const showNew = !!UI.sheet && can('enter');
+  $('#btnNewTop').style.display = showNew ? '' : 'none';
+  const title = UI.sheet ? SCHEMAS[UI.sheet].label : (UI.page === 'settings' ? 'Settings' : UI.page === 'users' ? 'Users & access' : UI.page === 'mudran' ? 'Mudran Orders' : 'Dashboard');
+  $('#tbTitle').textContent = title;
+  $('#tbSub').textContent = UI.sheet ? SCHEMAS[UI.sheet].sub
+    : (UI.page === 'settings' ? 'Account, backend connection, backup and data tools'
+      : UI.page === 'users' ? 'Approve accounts and choose what each person may do'
+      : UI.page === 'mudran' ? 'Book master — live from the Mudran Orders sheet, refreshes every 60 seconds'
+      : 'Production overview across all seven registers');
+  $('#btnExportPage').style.display = UI.sheet ? '' : 'none';
+  const pill = $('#syncPill');
+  if (pill) {
+    pill.classList.toggle('live', !!u);
+    $('#syncPillTxt').textContent = u ? (u.name || u.userId) + ' · ' + (u.role === 'admin' ? 'admin' : 'user') : 'Not signed in';
+  }
+  const foot = $('#footUser');
+  if (foot) {
+    foot.innerHTML = u
+      ? '<div class="foot-user"><span class="avatar sm">' + esc((u.name || u.userId).slice(0, 1).toUpperCase()) + '</span><span class="fu-txt"><b>' + esc(u.name || u.userId) + '</b><small>' + esc(u.role === 'admin' ? 'Administrator' : 'User') + '</small></span></div>' +
+        '<button class="btn sm" data-act="logout" style="width:100%">Sign out</button>'
+      : '';
+  }
+}
+
+/* ---------------------------------------------------------------- dashboard */
+/* ------------------------------------------------------------------ dashboard */
+function dashKey() { const u = me(); return 'iew.dash.' + ((u && u.userId) || 'anon'); }
+function dashPrefs() {
+  try { return JSON.parse(localStorage.getItem(dashKey()) || '{}') || {}; } catch (e) { return {}; }
+}
+function saveDashPrefs(p) {
+  try { localStorage.setItem(dashKey(), JSON.stringify(p)); } catch (e) {}
+}
+function dashState() {
+  if (!UI.dash) {
+    const p = dashPrefs();
+    UI.dash = {
+      from: p.from || '', to: p.to || '',
+      showStats: p.showStats === undefined ? true : !!p.showStats,
+      mode: p.mode === 'imp' ? 'imp' : 'weight'
+    };
+  }
+  return UI.dash;
+}
+function inRange(iso) {
+  const d = String(iso || '');
+  if (!d) return false;
+  const D = dashState();
+  if (D.from && d < D.from) return false;
+  if (D.to && d > D.to) return false;
+  return true;
+}
+function dashRows(k) {
+  const D = dashState();
+  if (!D.from && !D.to) return rowsOf(k);
+  return rowsOf(k).filter(r => inRange(r.date));
+}
+function dashRangeLabel() {
+  const D = dashState();
+  if (!D.from && !D.to) return 'all dates';
+  return (D.from ? fmtDate(D.from) : 'start') + ' → ' + (D.to ? fmtDate(D.to) : 'today');
+}
+function setDashPreset(kind) {
+  const D = dashState(), now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  if (kind === 'all') { D.from = ''; D.to = ''; }
+  if (kind === 'month') { D.from = iso(new Date(now.getFullYear(), now.getMonth(), 1)); D.to = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0)); }
+  if (kind === 'last') { D.from = iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)); D.to = iso(new Date(now.getFullYear(), now.getMonth(), 0)); }
+  if (kind === 'year') { D.from = iso(new Date(now.getFullYear(), 0, 1)); D.to = iso(new Date(now.getFullYear(), 11, 31)); }
+  saveDashPrefs({ from: D.from, to: D.to, showStats: D.showStats, mode: D.mode });
+  renderDashboard();
+}
+let pivotCell = {};
+function renderDashboard() {
+  const D = dashState();
+  pivotCell = {};
+  const pr = dashRows('printing'), pa = dashRows('paper'), la = dashRows('lamination'), fo = dashRows('folding'),
+        mc = dashRows('mixcover'), rm = dashRows('remarks'), stk = rowsOf('stock');
+
+  const quickButtons = (can('enter') ? [['printing'], ['paper'], ['lamination'], ['folding']]
+      .map(([k]) => '<button class="btn qbtn" data-act="new" data-sheet="' + k + '">' + svg(SCHEMAS[k].icon, 'icn') + '<span>' + esc(SCHEMAS[k].label) + '</span></button>').join('')
+    : '<div class="note">You have view-only access. Ask an administrator for entry rights.</div>');
+
+  /* ---- hide mode: entry screen only ---- */
+  if (!D.showStats) {
+    $('#view').innerHTML =
+      '<div class="card" style="margin-bottom:14px"><div class="toolbar" style="border-radius:var(--r) var(--r) 0 0">' +
+        '<span class="chip">Entry mode</span><span class="note">statistics hidden</span>' +
+        '<div style="flex:1"></div>' +
+        '<button class="filt-toggle on" data-act="toggle-stats" title="Show the statistics"><span class="ft-sw"></span>Statistics</button>' +
+      '</div><div class="card-b"><div class="quickgrid">' + quickButtons + '</div></div></div>';
+    return;
+  }
+
+  const prWeight = sum(pr, r => r.weight), paWeight = sum(pa, r => r.weight);
+  const prQty = sum(pr, r => r.quantity), impr = sum(pr, r => r.impression);
+  const mcPending = mc.filter(r => num(r.pending) > 0);
+  const mcPendingQty = sum(mcPending, r => r.pending);
+  const stockRows = stk.map(r => ({ r, rem: extraValue('stock', r, '_remaining'), cons: extraValue('stock', r, '_consumed') }));
+  const openRemarks = rm.filter(r => String(r.entryStatus || '').toLowerCase().indexOf('incomp') === 0).length;
+
+  /* ---- pivot: machine × month ---- */
+  const isImp = D.mode === 'imp';
+  const metric = r => isImp ? num(r.impression) : num(r.weight);
+  const months = {}, machines = {};
+  pr.forEach(r => {
+    const m = monthKey(r.date); if (!m) return;
+    const mc2 = r.machine || '—';
+    months[m] = 1; machines[mc2] = 1;
+    const key = mc2 + '|' + m;
+    pivotCell[key] = (pivotCell[key] || 0) + metric(r);
+  });
+  const mk = Object.keys(machines).sort((a, b) => {
+    const ta = Object.keys(months).reduce((x, m) => x + (pivotCell[a + '|' + m] || 0), 0);
+    const tb = Object.keys(months).reduce((x, m) => x + (pivotCell[b + '|' + m] || 0), 0);
+    return tb - ta;
+  });
+  const mkeys = Object.keys(months).sort();
+
+  const done = mc.filter(r => num(r.pending) <= 0 && r.bookCode !== null && r.bookCode !== '').length;
+  const pend = mc.filter(r => num(r.pending) > 0).length;
+  const tot = done + pend || 1;
+  const pct = Math.round(done / tot * 100);
+
+  let wMis = 0;
+  const hasDims = r => isNum(r.length) && isNum(r.width) && isNum(r.gsm);
+  pr.forEach(r => { if (!hasDims(r)) return; const c = derive('printing', r).weight; if (Math.abs(c - num(r.weight)) > Math.max(0.5, Math.abs(num(r.weight)) * 0.002)) wMis++; });
+  pa.forEach(r => { if (!hasDims(r)) return; const c = derive('paper', r).weight; if (Math.abs(c - num(r.weight)) > Math.max(0.5, Math.abs(num(r.weight)) * 0.002)) wMis++; });
+  const noOp = pr.filter(r => !r.operator).length;
+  const negStock = stockRows.filter(x => x.rem < 0).length;
+  const stockTop = stockRows.filter(x => x.rem > 0).sort((a, b) => b.rem - a.rem).slice(0, 6);
+  const stkMax = Math.max(1, ...stockTop.map(x => x.rem));
+
+  const feed = [];
+  const push = (k, r) => feed.push({ k, r, d: r.date || '' });
+  pr.slice(-4).forEach(r => push('printing', r));
+  pa.slice(-3).forEach(r => push('paper', r));
+  la.slice(-3).forEach(r => push('lamination', r));
+  fo.slice(-3).forEach(r => push('folding', r));
+  mc.slice(-3).forEach(r => push('mixcover', r));
+  feed.sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const recent = feed.slice(0, 8);
+
+  const kpi = (l, v, unit, d, cls) =>
+    '<div class="kpi ' + (cls || '') + '"><div class="l">' + esc(l) + '</div><div class="v num">' + v +
+    (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</div>' + (d ? '<div class="d">' + d + '</div>' : '') + '</div>';
+
+  const pivotRow = m => {
+    const cells = mkeys.map(mk2 => {
+      const v = pivotCell[m + '|' + mk2] || 0;
+      return '<td class="r num">' + (v ? esc(fmtNum(isImp ? v : v / 1000, isImp ? 0 : 2)) : '<span class="muted">—</span>') + '</td>';
+    }).join('');
+    const tot2 = mkeys.reduce((x, mk2) => x + (pivotCell[m + '|' + mk2] || 0), 0);
+    return '<tr><td><b>' + esc(m) + '</b></td>' + cells + '<td class="r num"><b>' + esc(fmtNum(isImp ? tot2 : tot2 / 1000, isImp ? 0 : 2)) + '</b></td></tr>';
+  };
+  const colTotals = mkeys.map(mk2 => mk.reduce((x, m) => x + (pivotCell[m + '|' + mk2] || 0), 0));
+  const grand = colTotals.reduce((a, b) => a + b, 0);
+
+  const pivotHTML = mkeys.length ? (
+    '<div class="tablewrap" style="max-height:none"><table class="data pivot"><thead><tr><th>Machine</th>' +
+      mkeys.map(m => '<th class="r">' + esc(monthLabel(m)) + '</th>').join('') + '<th class="r">Total</th></tr></thead><tbody>' +
+      mk.map(pivotRow).join('') +
+      '</tbody><tfoot><tr><td><b>All machines</b></td>' +
+      colTotals.map(v => '<td class="r num"><b>' + esc(fmtNum(isImp ? v : v / 1000, isImp ? 0 : 2)) + '</b></td>').join('') +
+      '<td class="r num"><b>' + esc(fmtNum(isImp ? grand : grand / 1000, isImp ? 0 : 2)) + '</b></td></tr></tfoot></table></div>'
+  ) : '<div class="empty">No printing data in this date range</div>';
+
+  $('#view').innerHTML =
+  '<div class="card" style="margin-bottom:14px"><div class="toolbar" style="border-radius:var(--r) var(--r) 0 0">' +
+    '<span class="chip">' + esc(dashRangeLabel()) + '</span>' +
+    '<input class="input dt" type="date" id="dashFrom" value="' + esc(D.from) + '" title="From date">' +
+    '<input class="input dt" type="date" id="dashTo" value="' + esc(D.to) + '" title="To date">' +
+    '<button class="btn sm ghost" data-act="dash-preset" data-p="all">All time</button>' +
+    '<button class="btn sm ghost" data-act="dash-preset" data-p="month">This month</button>' +
+    '<button class="btn sm ghost" data-act="dash-preset" data-p="last">Last month</button>' +
+    '<button class="btn sm ghost" data-act="dash-preset" data-p="year">This year</button>' +
+    '<div style="flex:1"></div>' +
+    '<button class="filt-toggle on" data-act="toggle-stats" title="Hide the statistics"><span class="ft-sw"></span>Statistics</button>' +
+  '</div>' +
+  '<div class="card-b" style="padding:12px 14px"><div class="quickgrid">' + quickButtons + '</div></div></div>' +
+
+  '<div class="grid g4" style="margin-bottom:14px">' +
+    kpi('Printed weight', fmtNum(prWeight / 1000, 2), 'tonnes', fmtNum(prWeight, 0) + ' kg · ' + fmtNum(pr.length, 0) + ' entries') +
+    kpi('Print impressions', fmtNum(impr, 0), '', fmtNum(prQty, 0) + ' sheets produced', 'k-violet') +
+    kpi('Paper issued', fmtNum(paWeight / 1000, 2), 'tonnes', fmtNum(pa.length, 0) + ' entries · ' + fmtNum(sum(pa, r => r.actualSheets), 0) + ' sheets') +
+    kpi('Cover pending', fmtNum(mcPendingQty, 0), 'qty', mcPending.length + ' codes open', mcPending.length ? 'k-warn' : 'k-ok') +
+  '</div>' +
+
+  '<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>Machine × month</h3>' +
+    '<span class="hint">' + esc(dashRangeLabel()) + '</span>' +
+    '<div style="margin-left:auto;display:flex;gap:6px">' +
+      '<button class="btn sm' + (isImp ? '' : ' dark') + '" data-act="pivot-mode" data-m="weight">Weight (t)</button>' +
+      '<button class="btn sm' + (isImp ? ' dark' : '') + '" data-act="pivot-mode" data-m="imp">Impressions</button>' +
+      '<button class="btn sm" data-act="pivot-csv">' + svg('down', 'icn') + 'CSV</button>' +
+    '</div></div>' + pivotHTML + '</div>' +
+
+  '<div class="grid g3" style="margin-bottom:14px">' +
+    '<div class="card"><div class="card-h"><h3>Mix cover status</h3><span class="hint">' + mc.length + ' entries</span></div><div class="card-b" style="display:flex;gap:20px;align-items:center">' +
+      '<div class="donut" style="background:conic-gradient(#16a34a 0 ' + pct + '%, #f59e0b ' + pct + '% 100%)"><div class="in"><div><b>' + pct + '%</b><span>complete</span></div></div></div>' +
+      '<div class="legend" style="flex:1"><div><i style="background:#16a34a"></i>Completed <b>' + done + '</b></div><div><i style="background:#f59e0b"></i>Pending <b>' + pend + '</b></div><div><i style="background:#e2e8f0"></i>Required <b>' + fmtNum(sum(mc, r => r.required), 0) + '</b></div><div><i style="background:#94a3b8"></i>Printed <b>' + fmtNum(sum(mc, r => r.printed), 0) + '</b></div></div>' +
+    '</div></div>' +
+    '<div class="card"><div class="card-h"><h3>Stock balance</h3><span class="hint">' + esc(PERIODS[UI.stockPeriod]) + '</span></div><div class="card-b"><div class="bars">' +
+      (stockTop.length ? stockTop.map(x => '<div class="bar-row"><div class="lb">Code ' + esc(x.r.code) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + Math.max(2, x.rem / stkMax * 100) + '%;background:linear-gradient(90deg,#34d399,#0d9488)"></div></div><div class="vl">' + fmtNum(x.rem, 0) + '</div></div>').join('') : '<div class="empty">No stock rows with balance</div>') +
+    '</div></div></div>' +
+    '<div class="card"><div class="card-h"><h3>Data health</h3><span class="hint">automatic checks</span></div><div class="card-b"><div class="bars" style="gap:9px">' +
+      healthRow('Weight mismatches', wMis, wMis ? 'bad' : 'ok') +
+      healthRow('Printing rows without operator', noOp, noOp ? 'warn' : 'ok') +
+      healthRow('Cover codes with pending qty', pend, pend ? 'warn' : 'ok') +
+      healthRow('Stock codes over-consumed', negStock, negStock ? 'bad' : 'ok') +
+      healthRow('Remarks marked incomplete', openRemarks, openRemarks ? 'info' : 'ok') +
+    '</div></div></div>' +
+  '</div>' +
+
+  '<div class="card"><div class="card-h"><h3>Recent entries</h3><span class="hint">latest in this range</span></div><div class="card-b"><div class="feed">' +
+    (recent.length ? recent.map(f => {
+      const sc = SCHEMAS[f.k];
+      return '<div class="feed-item"><span class="chip">' + esc(sc.label) + '</span><div class="m"><b>' +
+        esc(f.r.code || f.r.bookCode || '—') + '</b> · ' + esc(f.r.machine || f.r.content || f.r.mill || f.r.doubleId || '') +
+        (f.r.qty || f.r.quantity ? ' · <b>' + fmtNum(f.r.qty || f.r.quantity, 0) + '</b> qty' : '') + '</div><div class="t">' + esc(fmtDate(f.d)) + '</div></div>';
+    }).join('') : '<div class="empty">No entries in this date range</div>') +
+  '</div></div></div>';
+
+  const f = $('#dashFrom'), t2 = $('#dashTo');
+  if (f) f.onchange = e => { D.from = e.target.value; saveDashPrefs(D); renderDashboard(); };
+  if (t2) t2.onchange = e => { D.to = e.target.value; saveDashPrefs(D); renderDashboard(); };
+}
+
+function healthRow(label, n, kind) {
+  const badge = kind === 'ok' ? 'ok' : kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'info';
+  return '<div style="display:flex;align-items:center;gap:9px;font-size:12.5px"><span style="flex:1;color:#475569">' + esc(label) + '</span><span class="badge ' + badge + '">' + fmtNum(n, 0) + '</span></div>';
+}
+
+/* -------------------------------------------------------------- sheet page */
+function renderSheetPage(sheet) {
+  const sc = SCHEMAS[sheet];
+  const s = st(sheet);
+  if (!s.sort) s.sort = sc.cols.some(c => c.t === 'date') ? { k: 'date', dir: -1 } : { k: sc.cols[0].k, dir: 1 };
+  const facetCols = sc.cols.filter(c => c.facet);
+  const hasDate = sc.cols.some(c => c.t === 'date');
+  const kpis = sheetKpis(sheet);
+
+  $('#view').innerHTML =
+    '<div class="grid g4" style="margin-bottom:14px">' + kpis.map(x =>
+      '<div class="kpi ' + (x.cls || '') + '"><div class="l">' + esc(x.l) + '</div><div class="v num">' + x.v + (x.u ? ' <small>' + esc(x.u) + '</small>' : '') + '</div>' + (x.d ? '<div class="d">' + x.d + '</div>' : '') + '</div>').join('') + '</div>' +
+    '<div class="card">' +
+      '<div class="toolbar">' +
+        '<div class="search">' + svg('search') + '<input class="input" id="q" placeholder="Search ' + esc(sc.label) + '…" value="' + esc(s.q) + '"></div>' +
+        (['printing', 'paper', 'lamination', 'folding'].indexOf(sheet) >= 0
+          ? '<div class="search" style="max-width:190px">' + svg('search') + '<input class="input" id="codeQ" placeholder="Book code…" value="' + esc(s.codeQ || '') + '"></div>' : '') +
+        '<button class="filt-toggle' + (UI.filtersOn[sheet] ? ' on' : '') + '" data-act="toggle-filters" data-sheet="' + sheet + '" title="Show a filter for every column">' +
+          '<span class="ft-sw"></span>Filters</button>' +
+        (hasDate ? '<input class="input dt" type="date" id="from" value="' + esc(s.from) + '" title="From date">' +
+                   '<input class="input dt" type="date" id="to" value="' + esc(s.to) + '" title="To date">' : '') +
+        '<button class="btn sm ghost" data-act="clearfilters" data-sheet="' + sheet + '">Clear</button>' +
+        (sheet === 'stock' ? '<select class="select" id="periodSel" title="Consumption window">' +
+          Object.keys(PERIODS).map(p => '<option value="' + p + '"' + (UI.stockPeriod === p ? ' selected' : '') + '>Used: ' + PERIODS[p] + '</option>').join('') + '</select>' : '') +
+        '<div style="flex:1"></div>' +
+        (can('enter') ? '<button class="btn pri sm" data-act="new" data-sheet="' + sheet + '">' + svg('plus', 'icn') + 'New entry</button>' : '') +
+      '</div>' +
+      '<div id="tableHost"></div>' +
+      (sheet === 'stock' ? '<div class="pager" style="border-top:1px solid var(--line2)"><span>Balance = recorded stock − quantity printed for that code inside the selected window. Change the window above if your stock figures are older.</span></div>' : '') +
+    '</div>';
+  renderTable(sheet);
+  const ps = $('#periodSel');
+  if (ps) ps.onchange = e => { UI.stockPeriod = e.target.value; _stockCache = null; renderSheetPage(sheet); };
+}
+/* ---------------------------------------------------------- book master */
+function bookMap() { return (DB.bookMap && DB.bookMap.map) || {}; }
+function normCode(v) {
+  if (v === null || v === undefined) return '';
+  const s = String(v).trim();
+  if (/^-?\d+(\.0+)?$/.test(s)) return String(Math.trunc(Number(s)));
+  return s;
+}
+function bookNameFor(code) {
+  const map = bookMap();
+  if (code === null || code === undefined || code === '') return '';
+  const s = normCode(code);
+  if (map[s]) return map[s];
+  const parts = s.split(/\s*[,/&]\s*/).map(x => x.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    const names = parts.map(p => map[normCode(p)] || '').filter(Boolean);
+    if (names.length) return names.join(' · ');
+  }
+  return '';
+}
+function bookCount() { return Object.keys(bookMap()).length; }
+function bookAge() {
+  if (!DB.bookMap || !DB.bookMap.ts) return '';
+  const mins = Math.round((Date.now() - DB.bookMap.ts) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return mins + ' min ago';
+  const h = Math.round(mins / 60);
+  if (h < 24) return h + ' h ago';
+  return Math.round(h / 24) + ' d ago';
+}
+async function fetchBookMap(quiet) {
+  const r = await apiCall('books', { token: token() });
+  const map = r.map || {};
+  DB.bookMap = { ts: Date.now(), count: Object.keys(map).length, map };
+  saveDB(true);
+  if (!quiet) toast('Book names refreshed: ' + bookCount().toLocaleString('en-IN') + ' codes.', 'ok');
+  if (UI.sheet) renderSheetPage(UI.sheet);
+  if ($('#modalRoot').classList.contains('on')) refreshBookUI();
+  return bookCount();
+}
+let bookBusy = false;
+async function ensureBookMap(force) {
+  if (bookBusy || !token()) return;
+  const fresh = DB.bookMap && DB.bookMap.ts && (Date.now() - DB.bookMap.ts < 6 * 3600 * 1000);
+  if (!force && fresh) return;
+  bookBusy = true;
+  try { await fetchBookMap(true); } catch (e) {} finally { bookBusy = false; }
+}
+
+function facetValues(sheet, key) {
+  const m = {};
+  rowsOf(sheet).forEach(r => { const v = r[key]; if (v === null || v === undefined || v === '') return; const k = String(v); m[k] = (m[k] || 0) + 1; });
+  return Object.keys(m).sort((a, b) => m[b] - m[a] || a.localeCompare(b)).slice(0, 80);
+}
+function sheetKpis(sheet) {
+  const list = rowsOf(sheet);
+  if (sheet === 'printing') return [
+    { l:'Entries', v: fmtNum(list.length, 0), d:'machine entries recorded' },
+    { l:'Impressions', v: fmtNum(sum(list, r => r.impression), 0), cls:'k-violet' },
+    { l:'Sheets produced', v: fmtNum(sum(list, r => r.quantity), 0), cls:'k-ok' },
+    { l:'Total weight', v: fmtNum(sum(list, r => r.weight) / 1000, 2), u:'tonnes', d: fmtNum(sum(list, r => r.weight), 0) + ' kg' }
+  ];
+  if (sheet === 'paper') return [
+    { l:'Entries', v: fmtNum(list.length, 0) },
+    { l:'Actual sheets', v: fmtNum(sum(list, r => r.actualSheets), 0), cls:'k-ok' },
+    { l:'Reams', v: fmtNum(sum(list, r => r.qtyReam), 0), cls:'k-violet' },
+    { l:'Total weight', v: fmtNum(sum(list, r => r.weight) / 1000, 2), u:'tonnes', d: fmtNum(sum(list, r => r.weight), 0) + ' kg' }
+  ];
+  if (sheet === 'lamination') return [
+    { l:'Entries', v: fmtNum(list.length, 0) },
+    { l:'Total qty', v: fmtNum(sum(list, r => r.qty), 0), cls:'k-ok' },
+    { l:'Machines', v: fmtNum(facetValues(sheet, 'machine').length, 0), cls:'k-violet' },
+    { l:'Operators', v: fmtNum(facetValues(sheet, 'operator').length, 0) }
+  ];
+  if (sheet === 'folding') return [
+    { l:'Entries', v: fmtNum(list.length, 0) },
+    { l:'Total qty', v: fmtNum(sum(list, r => r.qty), 0), cls:'k-ok' },
+    { l:'Machines', v: fmtNum(facetValues(sheet, 'machine').length, 0), cls:'k-violet' },
+    { l:'Operators', v: fmtNum(facetValues(sheet, 'operators').length, 0) }
+  ];
+  if (sheet === 'mixcover') {
+    const p = list.filter(r => num(r.pending) > 0);
+    return [
+      { l:'Entries', v: fmtNum(list.length, 0) },
+      { l:'Required', v: fmtNum(sum(list, r => r.required), 0), cls:'k-violet' },
+      { l:'Printed', v: fmtNum(sum(list, r => r.printed), 0), cls:'k-ok' },
+      { l:'Pending qty', v: fmtNum(sum(p, r => r.pending), 0), d: p.length + ' open codes', cls: p.length ? 'k-warn' : 'k-ok' }
+    ];
+  }
+  if (sheet === 'stock') {
+    const rem = list.map(r => ({ rem: extraValue('stock', r, '_remaining') }));
+    const neg = rem.filter(x => x.rem < 0).length;
+    return [
+      { l:'Codes', v: fmtNum(list.length, 0) },
+      { l:'Recorded stock', v: fmtNum(sum(list, r => r.stock), 0), cls:'k-violet' },
+      { l:'Remaining', v: fmtNum(sum(rem, x => x.rem), 0), cls:'k-ok' },
+      { l:'Over-consumed', v: fmtNum(neg, 0), d:'codes with negative balance', cls: neg ? 'k-bad' : 'k-ok' }
+    ];
+  }
+  const inc = list.filter(r => String(r.entryStatus || '').toLowerCase().indexOf('incomp') === 0).length;
+  return [
+    { l:'Entries', v: fmtNum(list.length, 0) },
+    { l:'Completed', v: fmtNum(list.length - inc, 0), cls:'k-ok' },
+    { l:'Incomplete', v: fmtNum(inc, 0), cls: inc ? 'k-warn' : 'k-ok' },
+    { l:'Codes', v: fmtNum(facetValues(sheet, 'code').length, 0), cls:'k-violet' }
+  ];
+}
+
+function filteredRows(sheet) {
+  const sc = SCHEMAS[sheet], s = st(sheet);
+  let list = rowsOf(sheet).slice();
+  if (s.codeQ) {
+    const cq = s.codeQ.toLowerCase();
+    list = list.filter(r => String(r.code == null ? '' : r.code).toLowerCase().indexOf(cq) >= 0);
+  }
+  if (s.q) {
+    const q = s.q.toLowerCase();
+    list = list.filter(r => sc.cols.some(c => c.book
+      ? bookNameFor(r[c.book]).toLowerCase().indexOf(q) >= 0
+      : String(r[c.k] == null ? '' : r[c.k]).toLowerCase().indexOf(q) >= 0));
+  }
+  Object.keys(s.facets).forEach(k => {
+    const v = s.facets[k];
+    if (v) list = list.filter(r => String(r[k] == null ? '' : r[k]) === v);
+  });
+  const cf = s.colFilters || {};
+  Object.keys(cf).forEach(k => {
+    const vals = cf[k];
+    if (!vals || !vals.length) return;
+    const col = sc.cols.find(c => c.k === k);
+    const set = {};
+    vals.forEach(v => { set[String(v)] = 1; });
+    list = list.filter(r => set[col && col.book ? bookNameFor(r[col.book]) : String(r[k] == null ? '' : r[k])]);
+  });
+  const dateCol = sc.cols.find(c => c.t === 'date');
+  if (dateCol && (s.from || s.to)) {
+    list = list.filter(r => {
+      const d = String(r[dateCol.k] || '');
+      if (!d) return false;
+      if (s.from && d < s.from) return false;
+      if (s.to && d > s.to) return false;
+      return true;
+    });
+  }
+  const sk = s.sort;
+  if (sk) {
+    const col = sc.cols.find(c => c.k === sk.k);
+    const isN = col && (col.t === 'num' || col.auto) && !col.book;
+    const getv = r => (col && col.book) ? bookNameFor(r[col.book]) : r[sk.k];
+    list.sort((a, b) => {
+      let x = getv(a), y = getv(b);
+      if (x === null || x === undefined) x = '';
+      if (y === null || y === undefined) y = '';
+      let c;
+      if (isN) c = num(x) - num(y);
+      else c = String(x).localeCompare(String(y), undefined, { numeric: true });
+      if (c === 0) c = String(a.id || '').localeCompare(String(b.id || ''));
+      return c * sk.dir;
+    });
+  }
+  return list;
+}
+
+function tableHTML(sheet) {
+  const sc = SCHEMAS[sheet], s = st(sheet);
+  const all = filteredRows(sheet);
+  const pages = Math.max(1, Math.ceil(all.length / s.size));
+  if (s.page > pages) s.page = pages;
+  const start = (s.page - 1) * s.size;
+  const list = all.slice(start, start + s.size);
+  const cols = sc.cols, extra = sc.extra || [];
+
+  if (!all.length) {
+    return '<div class="empty"><b>No entries match</b>Adjust the search or filters, or add a new entry.</div>' +
+      '<div class="pager"><span>0 of ' + rowsOf(sheet).length + ' records</span></div>';
+  }
+  const head = cols.map(c => {
+    const act = s.sort && s.sort.k === c.k;
+    return '<th data-act="sort" data-sheet="' + sheet + '" data-k="' + c.k + '" class="' + (act ? 'act' : '') + '">' + esc(c.l) +
+      ' <span class="srt">' + (act ? (s.sort.dir > 0 ? '▲' : '▼') : '↕') + '</span></th>';
+  }).join('') + extra.map(c => '<th>' + esc(c.l) + '</th>').join('') + '<th style="width:70px"></th>';
+  let filterRow = '';
+  if (UI.filtersOn[sheet]) {
+    const cells = cols.map(c => {
+      const picked = (s.colFilters[c.k] || []).length;
+      return '<th class="fth"><button class="fbtn' + (picked ? ' on' : '') + '" data-act="colfilter" data-sheet="' + sheet + '" data-k="' + c.k + '" data-book="' + (c.book || '') + '">' +
+        (picked ? picked + ' selected' : 'All') + ' <span>▾</span></button></th>';
+    }).join('') + extra.map(() => '<th class="fth"></th>').join('') + '<th class="fth"></th>';
+    filterRow = '<tr class="frow">' + cells + '</tr>';
+  }
+
+  const body = list.map(r => {
+    const tds = cols.map(c => {
+      if (c.book) {
+        const nm = bookNameFor(r[c.book]);
+        return '<td class="wrap" title="' + esc(nm) + '">' + (nm ? esc(nm) : '<span class="muted">—</span>') + '</td>';
+      }
+      const v = r[c.k];
+      if (c.t === 'date') return '<td class="num">' + esc(fmtDate(v)) + '</td>';
+      if (c.t === 'num') return '<td class="r num">' + (v === null || v === undefined || v === '' ? '<span class="muted">—</span>' : esc(fmtNum(v, c.dp))) + '</td>';
+      if (c.t === 'bool') return '<td>' + (v === true ? '<span class="badge ok">Yes</span>' : v === false ? '<span class="badge">No</span>' : '<span class="muted">—</span>') + '</td>';
+      if (c.k === 'status' || c.k === 'entryStatus' || c.k === 'entryMark') {
+        const t = String(v == null ? '' : v);
+        if (t.length <= 3) return '<td title="' + esc(t) + '">' + (t ? esc(t) : '<span class="muted">—</span>') + '</td>';
+        const low = t.toLowerCase();
+        const cls = /comp/.test(low) ? 'ok' : /pend|incomp|not|hold|no data/.test(low) ? 'warn' : '';
+        return '<td title="' + esc(t) + '">' + (t ? '<span class="badge ' + cls + '">' + esc(t) + '</span>' : '<span class="muted">—</span>') + '</td>';
+      }
+      if (c.t === 'textarea' || c.wide) return '<td class="wrap" title="' + esc(v) + '">' + (v ? esc(v) : '<span class="muted">—</span>') + '</td>';
+      return '<td title="' + esc(v) + '">' + (v === null || v === undefined || v === '' ? '<span class="muted">—</span>' : esc(v)) + '</td>';
+    }).join('');
+    const ex = extra.map(c => {
+      const v = extraValue(sheet, r, c.k);
+      const bad = (c.k === '_remaining' && num(v) < 0);
+      return '<td class="r num">' + (bad ? '<span class="badge bad">' + esc(fmtNum(v, c.dp)) + '</span>' : esc(fmtNum(v, c.dp))) + '</td>';
+    }).join('');
+    return '<tr>' + tds + ex +
+      '<td><div class="rowact">' +
+        (can('edit') ? '<button class="iconbtn" title="Edit" data-act="edit" data-sheet="' + sheet + '" data-id="' + esc(r.id) + '">' + svg('edit', 'icn') + '</button>' : '') +
+        (can('del') ? '<button class="iconbtn del" title="Delete" data-act="del" data-sheet="' + sheet + '" data-id="' + esc(r.id) + '">' + svg('trash', 'icn') + '</button>' : '') +
+      '</div></td></tr>';
+  }).join('');
+
+  const btn = (label, p, dis, on) => '<button ' + (dis ? 'disabled' : '') + ' data-act="page" data-sheet="' + sheet + '" data-p="' + p + '" class="' + (on ? 'on' : '') + '">' + label + '</button>';
+  let pgBtns = '';
+  const win = 5;
+  let a = Math.max(1, s.page - 2), b = Math.min(pages, a + win - 1);
+  a = Math.max(1, b - win + 1);
+  for (let i = a; i <= b; i++) pgBtns += btn(i, i, false, i === s.page);
+
+  return '<div class="tablewrap"><table class="data"><thead><tr>' + head + '</tr>' + filterRow + '</thead><tbody>' + body + '</tbody></table></div>' +
+    '<div class="pager">' +
+      '<span>Showing <b>' + (start + 1) + '–' + Math.min(start + s.size, all.length) + '</b> of <b>' + all.length.toLocaleString('en-IN') + '</b>' +
+      (all.length !== rowsOf(sheet).length ? ' (filtered from ' + rowsOf(sheet).length.toLocaleString('en-IN') + ')' : '') + '</span>' +
+      '<div class="spacer"></div>' +
+      '<select class="select" data-act="size" data-sheet="' + sheet + '" style="width:auto;padding:5px 26px 5px 9px;font-size:12px">' +
+        [25, 50, 100, 200].map(n => '<option value="' + n + '"' + (s.size === n ? ' selected' : '') + '>' + n + ' / page</option>').join('') + '</select>' +
+      '<div class="pg">' + btn('‹', s.page - 1, s.page === 1) + pgBtns + btn('›', s.page + 1, s.page === pages) + '</div>' +
+    '</div>';
+}
+function renderTable(sheet) {
+  const host = $('#tableHost');
+  if (!host) return;
+  host.innerHTML = tableHTML(sheet);
+  const s = st(sheet);
+  const q = $('#q');
+  if (q) q.oninput = debounce(e => { s.q = e.target.value; s.page = 1; renderTable(sheet); }, 220);
+  const cq = $('#codeQ');
+  if (cq) cq.oninput = debounce(e => { s.codeQ = e.target.value; s.page = 1; renderTable(sheet); }, 180);
+  const from = $('#from'), to = $('#to');
+  if (from) from.onchange = e => { s.from = e.target.value; s.page = 1; renderTable(sheet); };
+  if (to) to.onchange = e => { s.to = e.target.value; s.page = 1; renderTable(sheet); };
+  $$('[data-facet]', host.parentElement).forEach(sel => {
+    sel.onchange = e => { s.facets[sel.dataset.facet] = e.target.value; s.page = 1; renderTable(sheet); };
+  });
+}
+
+/* --------------------------------------------------- paper auto-fill + book UI */
+function normType(v) { return String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' '); }
+const TYPE_ALIAS = { 'end': 'end paper', 'end papaer': 'end paper', 'mis': 'mics', 'cupon': 'coupon' };
+function paperLookup(code, type) {
+  if (code === null || code === undefined || code === '') return null;
+  const t0 = normType(type);
+  if (!t0) return null;
+  const t = TYPE_ALIAS[t0] || t0;
+  const c = normCode(code);
+  let best = null, bestDate = '';
+  rowsOf('paper').forEach(r => {
+    if (normCode(r.code) !== c) return;
+    let ct = normType(r.content);
+    ct = TYPE_ALIAS[ct] || ct;
+    if (ct !== t) return;
+    const d = String(r.date || '');
+    if (!best || d >= bestDate) { best = r; bestDate = d; }
+  });
+  return best;
+}
+function formVal(k) { const el = $('#formGrid [data-k="' + k + '"]'); return el ? el.value : ''; }
+function autoFillFromPaper() {
+  const note = $('#autofillNote');
+  const code = formVal('code'), type = formVal('type');
+  if (!code || !type) { if (note) note.innerHTML = ''; return; }
+  const p = paperLookup(code, type);
+  if (!p) {
+    if (note) note.innerHTML = '<span style="color:#b45309">No Paper Sheet entry for code ' + esc(code) + ' + ' + esc(type) + ' — enter the sizes manually.</span>';
+    return;
+  }
+  const set = (k, v) => { const el = $('#formGrid [data-k="' + k + '"]'); if (el && v !== null && v !== '' && isFinite(Number(v))) el.value = v; };
+  if (isNum(p.length)) set('length', rnd(num(p.length) / 1000, 3));
+  if (isNum(p.width)) set('width', rnd(num(p.width) / 1000, 3));
+  if (isNum(p.gsm)) set('gsm', num(p.gsm));
+  const partOk = isNum(p.part) && Number(p.part) > 0;
+  if (partOk) set('paperPart', num(p.part));
+  if (note) note.innerHTML = '<span style="color:#0369a1">Sizes pulled from Paper Sheet · ' + esc(fmtDate(p.date)) +
+    (partOk ? '' : ' · Paper Part kept manual (that paper row has no part number)') + '</span>';
+}
+function refreshBookUI(sheet) {
+  const sc = SCHEMAS[sheet || UI.formSheet];
+  if (!sc) return;
+  const bc = sc.cols.find(c => c.book);
+  if (!bc) return;
+  const code = formVal(bc.book);
+  const nm = bookNameFor(code);
+  const bn = $('#formGrid [data-k="bookName"]');
+  if (bn) bn.value = nm;
+  const b = $('#bookBanner');
+  if (!b) return;
+  if (!code) { b.innerHTML = '<div class="bk-name empty">Enter a book code — the book name appears here</div>'; return; }
+  if (nm) { b.innerHTML = '<div class="bk-code">Book code ' + esc(code) + '</div><div class="bk-name">' + esc(nm) + '</div>'; return; }
+  if (!bookCount()) {
+    b.innerHTML = '<div class="bk-code">Book code ' + esc(code) + '</div><div class="bk-name empty">Book names not loaded yet</div>' +
+      '<button class="btn sm" data-act="books-load" style="margin-top:6px">Load book names</button>';
+    return;
+  }
+  b.innerHTML = '<div class="bk-code">Book code ' + esc(code) + '</div><div class="bk-name empty">No name for this code in “All Book Data”</div>';
+}
+
+/* ------------------------------------------------------------------- form */
+function openForm(sheet, id) {
+  const sc = SCHEMAS[sheet];
+  const isEdit = !!id;
+  const list = rowsOf(sheet);
+  const row = isEdit ? list.find(r => r.id === id) : null;
+  if (isEdit && !row) return toast('That entry no longer exists.', 'bad');
+  const data = row ? Object.assign({}, row) : {};
+  if (!isEdit) {
+    const dateCol = sc.cols.find(c => c.t === 'date');
+    if (dateCol) data[dateCol.k] = todayISO();
+    if (sheet === 'mixcover') { data.doubleId = 'Unique'; }
+    if (sheet === 'lamination' || sheet === 'folding') { /* nothing */ }
+  }
+
+  const fieldHTML = c => {
+    if (c.book) {
+      return '<div class="field span2"><label class="fl">Book Name<span class="auto-tag">auto</span></label>' +
+        '<input class="input" disabled data-k="bookName" data-t="text" value="' + esc(bookNameFor(data[c.book])) + '"></div>';
+    }
+    const v = data[c.k];
+    const val = v === null || v === undefined ? '' : v;
+    const common = 'data-k="' + c.k + '" data-t="' + c.t + '"' + (c.auto ? ' disabled' : '');
+    let input;
+    if (c.t === 'date') input = '<input class="input" type="date" ' + common + ' value="' + esc(val) + '"' + (c.req ? ' required' : '') + '>';
+    else if (c.t === 'bool') input = '<select class="select" ' + common + '><option value="">—</option><option value="true"' + (val === true ? ' selected' : '') + '>Yes</option><option value="false"' + (val === false ? ' selected' : '') + '>No</option></select>';
+    else if (c.t === 'num') input = '<input class="input" type="number" step="' + (c.step || 'any') + '" ' + common + ' value="' + esc(val) + '">';
+    else if (c.t === 'textarea') input = '<textarea class="input" rows="2" ' + common + '>' + esc(val) + '</textarea>';
+    else {
+      const opts = facetValues(sheet, c.k);
+      const idl = 'dl_' + sheet + '_' + c.k;
+      input = '<input class="input" list="' + idl + '" ' + common + ' value="' + esc(val) + '">' +
+        '<datalist id="' + idl + '">' + opts.map(o => '<option value="' + esc(o) + '">').join('') + '</datalist>';
+    }
+    const span = c.wide || c.t === 'textarea' ? ' span2' : '';
+    return '<div class="field' + span + '"><label class="fl">' + esc(c.l) + (c.req ? ' <span class="req">*</span>' : '') + (c.auto ? '<span class="auto-tag">auto</span>' : '') + '</label>' + input + '</div>';
+  };
+
+  const autoBox = sheet === 'printing'
+    ? '<div class="calcbox"><div>Quantity<b id="calcQty">—</b></div><div>Weight (KG)<b id="calcWeight">—</b></div><div style="flex:1;min-width:220px;font-size:11px;color:#0c4a6e">Qty = Impression ÷ (Paper Part × Print Sides)<br>Weight = Qty × L × W × GSM ÷ 1000</div></div>'
+    : sheet === 'paper'
+    ? '<div class="calcbox"><div>Actual sheets<b id="calcSheets">—</b></div><div>Weight (KG)<b id="calcWeight">—</b></div><div style="flex:1;min-width:220px;font-size:11px;color:#0c4a6e">Sheets = Ream × 500 + Qty sheet<br>Weight = Sheets × (L ÷ 1000) × (W ÷ 1000) × GSM ÷ 1000</div></div>'
+    : sheet === 'mixcover'
+    ? '<div class="calcbox"><div>Pending<b id="calcPending">—</b></div><div style="flex:1;min-width:220px;font-size:11px;color:#0c4a6e">Pending = Required − printed qty of this entry group</div></div>'
+    : '';
+
+  $('#modalRoot').innerHTML =
+    '<div class="mback" data-act="close"></div>' +
+    '<div class="modal" role="dialog" aria-modal="true">' +
+      '<div class="modal-h"><h3>' + (isEdit ? 'Edit' : 'New') + ' — ' + esc(sc.label) + '</h3>' +
+        '<button class="x" data-act="close">' + svg('close', 'icn') + '</button></div>' +
+      '<div class="modal-b">' + (sc.cols.some(c => c.book) ? '<div class="bookbanner" id="bookBanner"></div>' : '') + autoBox + '<div class="fgrid" id="formGrid">' + sc.cols.map(fieldHTML).join('') + '</div>' +
+        '<div class="note" id="autofillNote" style="margin-top:10px"></div><div class="note" id="formNote"></div></div>' +
+      '<div class="modal-f"><span class="note" id="formHint">Fields marked * are required.</span><div class="spacer"></div>' +
+        '<button class="btn" data-act="close">Cancel</button>' +
+        '<button class="btn pri" data-act="save" data-sheet="' + sheet + '" data-id="' + (id || '') + '">' + svg('check', 'icn') + 'Save entry</button>' +
+      '</div>' +
+    '</div>';
+  $('#modalRoot').classList.add('on');
+  const grid = $('#formGrid');
+  const bookCol = sc.cols.find(c => c.book);
+  UI.formSheet = sheet;
+  grid.addEventListener('input', e => {
+    const k = e.target.dataset.k;
+    if (bookCol && k === bookCol.book) refreshBookUI(sheet);
+    if (sheet === 'printing' && (k === 'code' || k === 'type')) autoFillFromPaper();
+    liveCalc(sheet, isEdit ? id : null);
+  });
+  refreshBookUI(sheet);
+  if (bookCol && !bookCount()) ensureBookMap();
+  liveCalc(sheet, isEdit ? id : null);
+  const first = $('input[data-k],textarea[data-k]', grid);
+  if (first) setTimeout(() => first.focus(), 60);
+}
+
+function readForm() {
+  const out = {};
+  $$('#formGrid [data-k]').forEach(inp => {
+    const k = inp.dataset.k, t = inp.dataset.t;
+    let v = inp.value;
+    if (v === '') v = null;
+    else if (t === 'num') v = Number(v);
+    else if (t === 'bool') v = v === 'true' ? true : v === 'false' ? false : null;
+    out[k] = v;
+  });
+  return out;
+}
+function liveCalc(sheet, editId) {
+  const d = readForm();
+  if (sheet === 'printing' || sheet === 'paper') {
+    const r = derive(sheet, d);
+    if (sheet === 'printing') {
+      if ($('#calcQty')) $('#calcQty').textContent = fmtNum(r.quantity, 0);
+      if ($('#calcWeight')) $('#calcWeight').textContent = fmtNum(r.weight, 3);
+    } else {
+      if ($('#calcSheets')) $('#calcSheets').textContent = fmtNum(r.actualSheets, 0);
+      if ($('#calcWeight')) $('#calcWeight').textContent = fmtNum(r.weight, 3);
+    }
+    const w = $('#formGrid [data-k="weight"]'), q = $('#formGrid [data-k="quantity"]'), a = $('#formGrid [data-k="actualSheets"]');
+    if (q) q.value = r.quantity != null ? r.quantity : '';
+    if (a) a.value = r.actualSheets != null ? r.actualSheets : '';
+    if (w) w.value = r.weight != null ? r.weight : '';
+  }
+  if (sheet === 'mixcover') {
+    const list = rowsOf('mixcover');
+    let p;
+    if (editId) {
+      const idx = list.findIndex(r => r.id === editId);
+      const tmp = Object.assign({}, list[idx], d);
+      const copy = list.slice(); copy[idx] = tmp;
+      p = pendingAt(copy, idx);
+    } else {
+      p = d.bookCode !== null && d.bookCode !== '' ? rnd(num(d.required) - num(d.printed), 3) : null;
+    }
+    if ($('#calcPending')) $('#calcPending').textContent = p == null ? '—' : fmtNum(p, 0);
+  }
+}
+
+async function saveForm(sheet, id) {
+  const sc = SCHEMAS[sheet];
+  const d = readForm();
+  const missing = sc.cols.filter(c => !c.book && c.req && (d[c.k] === null || d[c.k] === '')).map(c => c.l);
+  if (missing.length) { $('#formHint').innerHTML = '<span style="color:#b91c1c">Please fill: ' + esc(missing.join(', ')) + '</span>'; return; }
+  if (id ? !can('edit') : !can('enter')) { toast('You do not have permission to save this entry.', 'bad'); return; }
+  const list = rowsOf(sheet);
+  const isEdit = !!id;
+  let row, old = null;
+  if (isEdit) {
+    const i = list.findIndex(r => r.id === id);
+    if (i < 0) return toast('Entry not found — reload the data.', 'bad');
+    row = Object.assign({}, list[i], d);
+    old = toApiRow(sheet, list[i]);
+  } else {
+    row = Object.assign({ id: uid(sheet.slice(0, 2)) }, d);
+  }
+  ['code', 'bookCode'].forEach(k => {
+    if (row[k] === null || row[k] === undefined) return;
+    const t = String(row[k]).trim();
+    if (/^\d+$/.test(t)) row[k] = Number(t);
+  });
+  const bc = sc.cols.find(c => c.book);
+  if (bc) row.bookName = bookNameFor(row[bc.book]);
+  applyDerived(sheet, row);
+  if (sheet === 'mixcover' && row.pending != null && !row.status) row.status = num(row.pending) <= 0 ? 'Completed' : 'Pending';
+  const btn = $('#modalRoot [data-act="save"]');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Saving…'; }
+  try {
+    const res = isEdit
+      ? await apiCall('update', { token: token(), sheet, r: row._r, row: toApiRow(sheet, row), old })
+      : await apiCall('add', { token: token(), sheet, row: toApiRow(sheet, row) });
+    const saved = toRow(sheet, { r: res.r, v: res.row || toApiRow(sheet, row) });
+    const list = rowsOf(sheet);
+    if (isEdit) {
+      const i = list.findIndex(x => x._r === row._r);
+      if (i >= 0) list[i] = saved; else list.push(saved);
+    } else list.push(saved);
+    invalidateCaches();
+    saveSheet(sheet);
+    closeModal();
+    paintNav();
+    if (UI.sheet === sheet) renderSheetPage(sheet);
+    toast((isEdit ? 'Entry updated in ' : 'Entry added to ') + sc.label + '.', 'ok');
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.innerHTML = svg('check', 'icn') + 'Save entry'; }
+    toast(e.message, 'bad');
+    if (e.stale) { closeModal(); try { await refreshSheet(sheet); renderSheetPage(sheet); } catch (x) {} }
+  }
+}
+async function deleteRow(sheet, id) {
+  const row = rowsOf(sheet).find(r => r.id === id);
+  if (!row) return;
+  try {
+    await apiCall('del', { token: token(), sheet, r: row._r });
+    const list = rowsOf(sheet);
+    const i = list.findIndex(x => x.id === id);
+    if (i >= 0) {
+      list.splice(i, 1);
+      for (let j = i; j < list.length; j++) {
+        if (list[j]._r) { list[j]._r -= 1; list[j].id = 'r' + list[j]._r; }
+      }
+    }
+    invalidateCaches();
+    saveSheet(sheet);
+    paintNav();
+    if (UI.sheet === sheet) renderSheetPage(sheet);
+    toast('Entry deleted from ' + SCHEMAS[sheet].label + '.', 'warn');
+  } catch (e) {
+    toast(e.message, 'bad');
+    if (e.stale) { try { await refreshSheet(sheet); renderSheetPage(sheet); } catch (x) {} }
+  }
+}
+function closeModal() { $('#modalRoot').classList.remove('on'); $('#modalRoot').innerHTML = ''; }
+
+/* ---------------------------------------------------------------- exports */
+function csvOf(sheet, list) {
+  const sc = SCHEMAS[sheet];
+  const cols = sc.cols.map(c => c.l).concat((sc.extra || []).map(c => c.l));
+  const q = v => { const s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [cols.map(q).join(',')];
+  list.forEach(r => {
+    const vals = sc.cols.map(c => {
+      if (c.book) return bookNameFor(r[c.book]);
+      if (c.t === 'date') return fmtDate(r[c.k]);
+      return r[c.k] === null || r[c.k] === undefined ? '' : r[c.k];
+    }).concat((sc.extra || []).map(c => extraValue(sheet, r, c.k)));
+    lines.push(vals.map(q).join(','));
+  });
+  return '\ufeff' + lines.join('\r\n');
+}
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportSheetCSV(sheet, onlyFiltered) {
+  const list = onlyFiltered ? filteredRows(sheet) : rowsOf(sheet);
+  download('indus-' + SCHEMAS[sheet].tab.toLowerCase().replace(/\s+/g, '-') + '-' + todayISO() + '.csv', csvOf(sheet, list), 'text/csv;charset=utf-8');
+  toast('CSV exported (' + list.length + ' rows).', 'ok');
+}
+function exportBackup() {
+  download('indus-entry-works-backup-' + todayISO() + '.json', JSON.stringify({ v: 1, exported: new Date().toISOString(), sheets: DB.sheets, settings: DB.settings }, null, 1), 'application/json');
+  toast('Backup JSON downloaded.', 'ok');
+}
+
+/* ======================= backend (Apps Script) + accounts ================= */
+const SESSION_KEY = 'iew.session.v1';
+/* Baked-in backend so nobody has to paste a URL. Override it in Settings if you move the script. */
+const _bk = ['aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J4', 'ZmdjUDlVdHRjUWdmMlZDS2hFS3B2NjRFZWNC', 'T244c1pCdERPR3NLRnlRRzRqNW52aXU2Y2VoNDE5VFpCeUYtRDFjQS9leGVj'];
+const DEFAULT_BACKEND_URL = (function () { try { return atob(_bk.join('')); } catch (e) { return ''; } })();
+let SESSION = null;
+let OFFLINE = false;
+
+function backendUrl() { return (DB.settings.backendUrl || '').trim() || DEFAULT_BACKEND_URL; }
+function urlProblem(u) {
+  const v = String(u || '').trim();
+  if (!v) return 'Paste the Web App URL first.';
+  if (/\/dev\/?$/.test(v)) return 'That is the private test link (/dev). Use the deployment URL that ends with /exec — it is under Deploy → Manage deployments.';
+  if (!/\/exec\/?$/.test(v)) return 'The URL must end with /exec. Copy it from Deploy → Manage deployments → the “Web app” entry.';
+  if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(v)) return 'That does not look like an Apps Script Web App URL.';
+  return '';
+}
+function token() { return SESSION && SESSION.token; }
+function me() { return SESSION && SESSION.user; }
+function isAdmin() { const u = me(); return !!u && u.role === 'admin'; }
+function can(what) {
+  const u = me();
+  if (!u) return false;
+  if (u.role === 'admin') return true;
+  return !!(u.rights && u.rights[what]);
+}
+function saveSession(s) {
+  SESSION = s;
+  try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (e) {}
+}
+function loadSession() {
+  try { SESSION = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { SESSION = null; }
+  return SESSION;
+}
+
+function jsonpCall(url, payload, timeout) {
+  return new Promise((resolve, reject) => {
+    const cb = 'iewcb_' + Math.random().toString(36).slice(2, 10);
+    const s = document.createElement('script');
+    let done = false;
+    const clean = () => { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); };
+    const t = setTimeout(() => { if (!done) { clean(); reject(new Error('The backend did not respond. Check the deployment URL and that access is set to “Anyone”.')); } }, timeout || 30000);
+    window[cb] = data => { done = true; clean(); resolve(data); };
+    s.onerror = () => { if (!done) { clean(); reject(new Error('Could not reach the backend URL.')); } };
+    s.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + cb + '&payload=' + encodeURIComponent(JSON.stringify(payload));
+    document.head.appendChild(s);
+  });
+}
+
+async function apiCall(action, payload) {
+  const url = backendUrl();
+  if (!url) throw new Error('No backend URL set. Open “Backend settings” and paste the Web App URL.');
+  const req = Object.assign({ action }, payload || {});
+  const enc = encodeURIComponent(JSON.stringify(req));
+  let res = null;
+
+  if (enc.length < 6000) {
+    try {
+      const r = await jsonpCall(url, req);
+      // an old deployment answers every GET with the ping object — detect and fall through
+      const looksLikePing = r && r.ok === true && action !== 'ping' &&
+        r.version !== undefined && r.error === undefined && r.token === undefined &&
+        r.sheets === undefined && r.rows === undefined && r.user === undefined &&
+        r.users === undefined && r.map === undefined && r.row === undefined && r.r === undefined;
+      if (!looksLikePing) res = r;
+    } catch (e) { /* fall through to POST */ }
+  }
+
+  if (!res) {
+    const r = await fetch(url, {
+      method: 'POST', body: JSON.stringify(req), redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+    });
+    const txt = await r.text();
+    try { res = JSON.parse(txt); }
+    catch (e) {
+      throw new Error('The backend did not answer properly. Redeploy the Apps Script as a new version (Deploy → Manage deployments → Edit → New version) and try again.');
+    }
+  }
+
+  if (!res || typeof res !== 'object') throw new Error('The backend answered with something unexpected.');
+  if (res.ok === false) {
+    const err = new Error(res.error || 'The backend rejected the request.');
+    err.stale = !!res.stale;
+    throw err;
+  }
+  OFFLINE = false;
+  return res;
+}
+
+/* ------------------------------------------------------------ data mapping */
+function dataCols(sheet) { return SCHEMAS[sheet].cols.filter(c => !c.book); }
+function toRow(sheet, x) {
+  const cols = dataCols(sheet), o = { id: 'r' + x.r, _r: x.r };
+  cols.forEach((c, i) => { o[c.k] = x.v[i] === undefined ? null : x.v[i]; });
+  return o;
+}
+function toApiRow(sheet, row) {
+  return dataCols(sheet).map(c => {
+    const v = row[c.k];
+    if (v === null || v === undefined) return '';
+    if (c.t === 'bool') return v === true ? true : v === false ? false : '';
+    return v;
+  });
+}
+async function refreshSheet(sheet) {
+  const r = await apiCall('list', { token: token(), sheet });
+  DB.sheets[sheet] = (r.rows || []).map(x => toRow(sheet, x));
+  invalidateCaches();
+  saveDB(true);
+}
+async function bootstrapAll() {
+  const results = await Promise.all(SHEET_ORDER.map(k =>
+    apiCall('list', { token: token(), sheet: k })
+      .then(r => ({ k, rows: r.rows || [] }))
+      .catch(() => ({ k, rows: null }))
+  ));
+  let any = false;
+  results.forEach(({ k, rows }) => {
+    if (rows) { DB.sheets[k] = rows.map(x => toRow(k, x)); saveSheet(k); any = true; }
+  });
+  try {
+    const b = await apiCall('books', { token: token() });
+    if (b.map) DB.bookMap = { ts: Date.now(), count: Object.keys(b.map).length, map: b.map };
+  } catch (e) {}
+  invalidateCaches();
+  saveDB(true);
+  if (!any) throw new Error('the sheet could not be read');
+  OFFLINE = false;
+  return any;
+}
+async function ensureSeed() {
+  if (window.SEED_DATA) return true;
+  await new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'seed.js';
+    sc.onload = res;
+    sc.onerror = () => rej(new Error('seed.js was not found next to index.html — upload it once, then retry.'));
+    document.head.appendChild(sc);
+  });
+  return !!window.SEED_DATA;
+}
+async function uploadSeed() {
+  if (!isAdmin()) throw new Error('Only an administrator can upload the starting data.');
+  if (!window.SEED_DATA) await ensureSeed();
+  let total = 0;
+  for (const k of SHEET_ORDER) {
+    const rows = (window.SEED_DATA && window.SEED_DATA[k]) || [];
+    if (!rows.length) continue;
+    const payload = rows.map(r => dataCols(k).map(c => {
+      const v = r[c.k];
+      return v === null || v === undefined ? '' : v;
+    }));
+    const chunk = 100;
+    for (let i = 0; i < payload.length; i += chunk) {
+      await apiCall('upload', { token: token(), sheet: k, rows: payload.slice(i, i + chunk), replace: i === 0 });
+      total += Math.min(chunk, payload.length - i);
+    }
+  }
+  await bootstrapAll();
+  return total;
+}
+
+/* --------------------------------------------------------------- auth UI */
+function showAuth(msg, kind) {
+  document.body.classList.remove('authed');
+  $('#authMsg').textContent = msg || '';
+  $('#authMsg').className = 'authmsg' + (kind ? ' ' + kind : '');
+  const u = $('#loginUser');
+  if (u) setTimeout(() => u.focus(), 80);
+  paintBackendState();
+}
+function paintBackendState() {
+  const el = $('#backendState');
+  if (!el) return;
+  el.innerHTML = backendUrl()
+    ? '<span class="badge ok">backend set</span>'
+    : '<span class="badge bad">backend not set</span>';
+}
+function authMsg(text, kind) {
+  const el = $('#authMsg');
+  el.textContent = text || '';
+  el.className = 'authmsg' + (kind ? ' ' + kind : '');
+}
+async function submitLogin(ev) {
+  ev.preventDefault();
+  const uid = $('#loginUser').value.trim(), pwd = $('#loginPass').value;
+  if (!uid || !pwd) return authMsg('Enter your user ID and password.', 'bad');
+  if (!backendUrl()) return authMsg('Set the backend URL first (link at the bottom).', 'bad');
+  authMsg('Signing in…');
+  try {
+    const r = await apiCall('login', { userId: uid, password: pwd });
+    saveSession({ token: r.token, user: r.user, backend: backendUrl() });
+    $('#loginPass').value = '';
+    await enterApp();
+  } catch (e) { authMsg(e.message, 'bad'); }
+}
+async function submitSignup(ev) {
+  ev.preventDefault();
+  const name = $('#suName').value.trim(), uid = $('#suUser').value.trim();
+  const p1 = $('#suPass').value, p2 = $('#suPass2').value;
+  if (!uid || !p1) return authMsg('Fill in the user ID and password.', 'bad');
+  if (p1 !== p2) return authMsg('The two passwords do not match.', 'bad');
+  if (!backendUrl()) return authMsg('Set the backend URL first (link at the bottom).', 'bad');
+  authMsg('Creating account…');
+  try {
+    const r = await apiCall('signup', { userId: uid, name, password: p1 });
+    authMsg(r.message || 'Account created. Wait for administrator approval.', 'ok');
+    $('#signupForm').reset();
+    setTimeout(() => { switchAuthTab('login'); $('#loginUser').value = uid; }, 1200);
+  } catch (e) { authMsg(e.message, 'bad'); }
+}
+function switchAuthTab(which) {
+  $$('[data-authtab]').forEach(b => b.classList.toggle('on', b.dataset.authtab === which));
+  $('#loginForm').hidden = which !== 'login';
+  $('#signupForm').hidden = which !== 'signup';
+  authMsg('');
+}
+function openBackendSetup() {
+  const cur = backendUrl();
+  $('#modalRoot').innerHTML =
+    '<div class="mback" data-act="close"></div>' +
+    '<div class="modal" style="width:min(620px,94vw)">' +
+      '<div class="modal-h"><h3>Backend connection</h3><button class="x" data-act="close">' + svg('close', 'icn') + '</button></div>' +
+      '<div class="modal-b">' +
+        '<p class="note">Paste the <b>Web App URL</b> you got when you deployed the Apps Script backend (it ends with <code>/exec</code>). All users, passwords and production data live in your Google Sheet — nothing is stored on this site.</p>' +
+        '<div class="field"><label class="fl">Backend Web App URL</label><input class="input" id="backendUrlInput" placeholder="https://script.google.com/macros/s/AKfy…/exec" value="' + esc(cur) + '"></div>' +
+        '<div class="note" id="backendTest"></div>' +
+      '</div>' +
+      '<div class="modal-f"><span class="note">Setup steps are in README.md</span><div class="spacer"></div>' +
+        '<button class="btn" data-act="close">Cancel</button>' +
+        '<button class="btn" data-act="backend-test">Test</button>' +
+        '<button class="btn pri" data-act="backend-save">Save</button>' +
+      '</div>' +
+    '</div>';
+  $('#modalRoot').classList.add('on');
+  setTimeout(() => $('#backendUrlInput').focus(), 60);
+}
+async function backendTest(url) {
+  const el = $('#backendTest');
+  if (el) el.textContent = 'Contacting the backend…';
+  const prev = DB.settings.backendUrl;
+  const target = (url || '').trim() || DEFAULT_BACKEND_URL;
+  const bad = urlProblem(target);
+  if (bad) { if (el) el.innerHTML = '<span class="badge bad">failed</span> ' + esc(bad); return false; }
+  DB.settings.backendUrl = target;
+  try {
+    const r = await apiCall('ping', {});
+    if (r.accounts === 0) {
+      if (el) el.innerHTML = '<span class="badge warn">connected</span> but the backend has no accounts yet. ' +
+        '<button class="btn sm pri" data-act="backend-init" style="margin-left:8px">Initialise backend</button>' +
+        '<div class="note" style="margin-top:6px">Creates the seven tabs and the first admin (admin / admin123). Only works while there are no accounts.</div>';
+    } else if (el) {
+      UI.backendVersion = parseFloat(r.version) || 0;
+      el.innerHTML = '<span class="badge ok">connected</span> backend version ' + esc(r.version || '—') +
+        (r.accounts !== undefined ? ' · ' + r.accounts + ' account(s)' : '') +
+        '<div class="note" style="margin-top:6px">' + esc(target) + '</div>';
+    }
+    return true;
+  } catch (e) {
+    if (el) el.innerHTML = '<span class="badge bad">failed</span> ' + esc(e.message) +
+      '<div class="note" style="margin-top:6px">Tried: ' + esc(target) + '</div>';
+    return false;
+  } finally {
+    DB.settings.backendUrl = prev;
+  }
+}
+
+/* ------------------------------------------------------------ admin: users */
+async function renderUsers() {
+  $('#tbTitle').textContent = 'Users & access';
+  $('#tbSub').textContent = 'Approve accounts and choose what each person may do';
+  $('#view').innerHTML = '<div class="card"><div class="card-b"><div class="empty">Loading users…</div></div></div>';
+  let users = [];
+  try { users = (await apiCall('users', { token: token() })).users || []; }
+  catch (e) { $('#view').innerHTML = '<div class="card"><div class="card-b"><div class="empty"><b>Could not load users</b>' + esc(e.message) + '</div></div></div>'; return; }
+  const row = u => {
+    const isSelf = me() && me().userId === u.userId;
+    const box = (k, on) => '<label class="sw"><input type="checkbox" data-act="rights" data-user="' + esc(u.userId) + '" data-k="' + k + '"' + (on ? ' checked' : '') + (isSelf && k !== 'enter' && k !== 'edit' && k !== 'del' ? ' disabled' : '') + '><span></span></label>';
+    return '<tr>' +
+      '<td><b>' + esc(u.userId) + '</b>' + (isSelf ? ' <span class="badge info">you</span>' : '') + '</td>' +
+      '<td>' + esc(u.name || '') + '</td>' +
+      '<td>' + (u.role === 'admin' ? '<span class="badge violet">admin</span>' : '<span class="badge">user</span>') + '</td>' +
+      '<td>' + box('active', u.active) + '</td>' +
+      '<td>' + box('enter', u.enter) + '</td>' +
+      '<td>' + box('edit', u.edit) + '</td>' +
+      '<td>' + box('del', u.del) + '</td>' +
+      '<td>' + box('seeSpecial', u.special) + '</td>' +
+      '<td class="num">' + esc(u.last || '—') + '</td>' +
+      '<td><div class="rowact">' +
+        '<button class="iconbtn" title="Reset password" data-act="user-reset" data-user="' + esc(u.userId) + '">' + svg('gear', 'icn') + '</button>' +
+        (isSelf ? '' : '<button class="iconbtn del" title="Delete user" data-act="user-del" data-user="' + esc(u.userId) + '">' + svg('trash', 'icn') + '</button>') +
+      '</div></td></tr>';
+  };
+  const pending = users.filter(u => !u.active).length;
+  $('#view').innerHTML =
+    '<div class="grid g4" style="margin-bottom:14px">' +
+      '<div class="kpi"><div class="l">Accounts</div><div class="v num">' + users.length + '</div></div>' +
+      '<div class="kpi ' + (pending ? 'k-warn' : 'k-ok') + '"><div class="l">Waiting for approval</div><div class="v num">' + pending + '</div></div>' +
+      '<div class="kpi k-ok"><div class="l">Can enter data</div><div class="v num">' + users.filter(u => u.enter || u.role === 'admin').length + '</div></div>' +
+      '<div class="kpi k-violet"><div class="l">Administrators</div><div class="v num">' + users.filter(u => u.role === 'admin').length + '</div></div>' +
+    '</div>' +
+    '<div class="card"><div class="card-h"><h3>People</h3><span class="hint">tick a box to grant it — changes apply immediately</span>' +
+      '<button class="btn pri sm" style="margin-left:auto" data-act="user-new">' + svg('plus', 'icn') + 'Add user</button></div>' +
+      '<div class="tablewrap" style="max-height:none"><table class="data"><thead><tr>' +
+        '<th>User ID</th><th>Name</th><th>Role</th><th>Approved</th><th>Can enter</th><th>Can edit</th><th>Can delete</th>' +
+        '<th title="Remarks and Mix Cover Data">Remarks &amp; Mix Cover</th><th>Last login</th><th></th>' +
+      '</tr></thead><tbody>' + users.map(row).join('') + '</tbody></table></div>' +
+    '</div>';
+}
+async function setRights(userId, patch) {
+  try {
+    await apiCall('setRights', Object.assign({ token: token(), userId }, patch));
+    toast('Access updated for ' + userId + '.', 'ok');
+    await renderUsers();
+  } catch (e) { toast(e.message, 'bad'); await renderUsers(); }
+}
+function newUserDialog() {
+  $('#modalRoot').innerHTML =
+    '<div class="mback" data-act="close"></div>' +
+    '<div class="modal" style="width:min(560px,94vw)">' +
+      '<div class="modal-h"><h3>Add user</h3><button class="x" data-act="close">' + svg('close', 'icn') + '</button></div>' +
+      '<div class="modal-b">' +
+        '<div class="field"><label class="fl">User ID</label><input class="input" id="nuId" placeholder="e.g. santram"></div>' +
+        '<div class="field"><label class="fl">Full name</label><input class="input" id="nuName"></div>' +
+        '<div class="field"><label class="fl">Password</label><input class="input" id="nuPass" placeholder="at least 6 characters"></div>' +
+        '<div class="fgrid" style="grid-template-columns:1fr 1fr">' +
+          '<label class="cbx"><input type="checkbox" id="nuEnter" checked> Can enter</label>' +
+          '<label class="cbx"><input type="checkbox" id="nuEdit"> Can edit</label>' +
+          '<label class="cbx"><input type="checkbox" id="nuDel"> Can delete</label>' +
+          '<label class="cbx"><input type="checkbox" id="nuSpecial"> Remarks &amp; Mix Cover</label>' +
+        '</div>' +
+        '<div class="note" id="nuMsg" style="margin-top:8px"></div>' +
+      '</div>' +
+      '<div class="modal-f"><span class="note">The account is usable straight away.</span><div class="spacer"></div>' +
+        '<button class="btn" data-act="close">Cancel</button>' +
+        '<button class="btn pri" data-act="user-create">Create user</button></div>' +
+    '</div>';
+  $('#modalRoot').classList.add('on');
+}
+
+/* --------------------------------------------------------------- settings */
+function renderSettings() {
+  const u = me() || { name: '—', userId: '—', role: 'user', rights: {} };
+  const bytes = new Blob([JSON.stringify(DB)]).size;
+  const rights = [
+    ['Enter data', u.role === 'admin' || (u.rights && u.rights.enter)],
+    ['Edit data', u.role === 'admin' || (u.rights && u.rights.edit)],
+    ['Delete data', u.role === 'admin' || (u.rights && u.rights.del)]
+  ];
+  $('#view').innerHTML =
+  '<div class="grid g2" style="margin-bottom:14px">' +
+    '<div class="card"><div class="card-h"><h3>Your account</h3><span class="hint">' + (u.role === 'admin' ? 'administrator' : 'user') + '</span></div><div class="card-b">' +
+      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+        '<div class="avatar">' + esc((u.name || u.userId || '?').slice(0, 1).toUpperCase()) + '</div>' +
+        '<div><b style="font-size:15px">' + esc(u.name || u.userId) + '</b><div class="note">' + esc(u.userId) + ' · ' + esc(u.role) + '</div></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">' +
+        rights.map(r => '<span class="badge ' + (r[1] ? 'ok' : '') + '">' + (r[1] ? '✓ ' : '✕ ') + esc(r[0]) + '</span>').join('') +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn sm" data-act="change-pwd">Change password</button>' +
+        '<button class="btn sm" data-act="reload-data">' + svg('refresh', 'icn') + 'Reload data</button>' +
+        '<button class="btn sm danger" data-act="logout">Sign out</button>' +
+      '</div>' +
+    '</div></div>' +
+    (isAdmin()
+    ? '<div class="card"><div class="card-h"><h3>Backend connection</h3><span class="hint">' + (backendUrl() ? 'set' : 'not set') + '</span></div><div class="card-b">' +
+      '<p class="note">Every account, password and production row lives in your Google Sheet through an Apps Script web app. Nothing is stored on the website. Only administrators can see or change this.</p>' +
+      '<div class="hr"></div>' +
+      '<div class="field"><label class="fl">Web App URL</label><input class="input" id="setBackend" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(backendUrl()) + '"></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn pri sm" data-act="backend-save-inline">Save</button>' +
+        '<button class="btn sm" data-act="backend-test-inline">Test connection</button>' +
+        (isAdmin() ? '<button class="btn sm" data-act="initial-upload">' + svg('up', 'icn') + 'Upload starting data</button>' : '') +
+      '</div>' +
+      '<div class="note" id="backendTest" style="margin-top:10px">' + (UI.backendVersion && UI.backendVersion < 1.3
+        ? '<span class="badge warn">backend v' + esc(UI.backendVersion) + '</span> the Mudran Orders page needs v1.3 — paste the new Code.gs and deploy a new version.' : '') + '</div>' +
+      '<p class="note" style="margin-top:10px">Use <b>Upload starting data</b> once, on a fresh sheet: it writes all 5,864 rows from the master workbook into the seven tabs, in exactly the original column order.</p>' +
+    '</div></div>'
+    : '<div class="card"><div class="card-h"><h3>Connection</h3><span class="hint">managed</span></div><div class="card-b">' +
+      '<p class="note">This app is already connected to your production sheet. The connection address and its settings are managed by an administrator and are not shown here.</p>' +
+      '<div class="hr"></div><div class="note">If data looks out of date, press <b>Reload data</b> above.</div>' +
+    '</div></div>') +
+  '</div>' +
+  '<div class="grid g2" style="margin-bottom:14px">' +
+    '<div class="card"><div class="card-h"><h3>Data &amp; backup</h3><span class="hint">' + fmtNum(totalRows(), 0) + ' records</span></div><div class="card-b">' +
+      '<p class="note">The sheet is the master copy. Use these for offline copies and audits.</p>' +
+      '<div class="hr"></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+        '<button class="btn sm" data-act="export-json">' + svg('down', 'icn') + 'Backup JSON</button>' +
+        '<button class="btn sm" data-act="export-all-csv">' + svg('down', 'icn') + 'All CSVs</button>' +
+      '</div>' +
+      '<div class="hr"></div>' +
+      '<div style="font-size:12.5px;color:#475569;line-height:2">' +
+        SHEET_ORDER.map(k => '<div style="display:flex"><span style="flex:1">' + esc(SCHEMAS[k].label) + '</span><b class="num">' + fmtNum(rowsOf(k).length, 0) + '</b></div>').join('') +
+      '</div>' +
+      '<div class="hr"></div>' +
+      '<div class="note">Book names: <b>' + fmtNum(bookCount(), 0) + ' codes</b> · from the Mudran Orders sheet<br>Local cache: <b>' + (bytes / 1048576).toFixed(2) + ' MB</b></div>' +
+    '</div></div>' +
+    '<div class="card"><div class="card-h"><h3>Sheet format</h3><span class="hint">unchanged from your workbook</span></div><div class="card-b">' +
+      '<p class="note">Entries are written into the tabs exactly as in your original workbook — same columns, same order, no extra columns. Book names are shown inside the app only.</p>' +
+      '<div class="hr"></div>' +
+      '<div style="font-size:12px;color:#475569;line-height:1.9">' +
+        '<div><b>Printing</b> — Date, Machine, Code, Type, Length, Width, GSM, Impression, Paper Part, Print Sides, Quantity, Weight (KG), Remarks, Operator</div>' +
+        '<div><b>Paper Sheet</b> — Date, Code, Content, Mill, Length, Width, GSM, QTY (Ream), QTY(Sheet), Part, Actual Sheets, Papper Issue, Partial Issued, Weight</div>' +
+        '<div><b>Lamination</b> — Date, Machine, Code, Content, QTY, Remarks, Operator</div>' +
+        '<div><b>Folding</b> — Date, Machine, Code, Content, Form No., QTY, Entry Mark, Operators</div>' +
+        '<div><b>Mix Cover Data</b> — Date, Book Code, Required, Printed, Pending, Double Identification, Status</div>' +
+        '<div><b>Stock Data</b> — Code, Content, Stock, Status</div>' +
+        '<div><b>Remarks</b> — Code, Remarks, Entry Status</div>' +
+      '</div>' +
+    '</div></div>' +
+  '</div>' +
+  '<div class="card"><div class="card-h"><h3>How the automation works</h3><span class="hint">the formulas behind every calculated column</span></div><div class="card-b">' +
+    '<div class="grid g2">' +
+      '<div><h4 style="font-size:12.5px;margin-bottom:6px">Printing</h4><div class="formula">Quantity = Impression ÷ (Paper Part × Print Sides)<br>Weight (KG) = Quantity × Length(m) × Width(m) × GSM ÷ 1000</div></div>' +
+      '<div><h4 style="font-size:12.5px;margin-bottom:6px">Paper Sheet</h4><div class="formula">Actual Sheets = QTY(Ream) × 500 + QTY(Sheet)<br>Weight = Actual Sheets × (Length÷1000) × (Width÷1000) × GSM ÷ 1000</div></div>' +
+      '<div><h4 style="font-size:12.5px;margin-bottom:6px">Mix Cover</h4><div class="formula">Pending = Required − printed qty of the entry group<br>Status auto-suggests Completed / Pending</div></div>' +
+      '<div><h4 style="font-size:12.5px;margin-bottom:6px">Stock</h4><div class="formula">Consumed = Σ printing quantity for that code (in the chosen window)<br>Balance = Stock − Consumed</div></div>' +
+    '</div>' +
+    '<p class="note" style="margin-top:12px">Every formula was verified against all rows of the master workbook — the imported data reproduces your sheet exactly (0 mismatches).</p>' +
+  '</div></div>';
+}
+
+/* ------------------------------------------------- column filters (popover) */
+let cfOpen = null;
+function closeColFilter() {
+  if (cfOpen && cfOpen.pop && cfOpen.pop.parentNode) cfOpen.pop.parentNode.removeChild(cfOpen.pop);
+  cfOpen = null;
+}
+function sortFilterValues(list) {
+  return list.slice().sort((a, b) => {
+    if (a === '(empty)') return 1;
+    if (b === '(empty)') return -1;
+    const na = Number(a), nb = Number(b);
+    const aNum = a !== '' && isFinite(na), bNum = b !== '' && isFinite(nb);
+    if (aNum && bNum) return na - nb;
+    if (aNum) return -1;
+    if (bNum) return 1;
+    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  });
+}
+function buildFilterPop(opts) {
+  closeColFilter();
+  const rect = opts.anchor.getBoundingClientRect();
+  const pop = document.createElement('div');
+  pop.className = 'cfpop';
+  pop.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 300)) + 'px';
+  pop.style.top = Math.min(rect.bottom + 6, window.innerHeight - 330) + 'px';
+  pop.innerHTML =
+    '<div class="cfh">' + esc(opts.title) + '<button class="cfx" title="Close">×</button></div>' +
+    '<input class="input cfsearch" placeholder="Search values…">' +
+    '<div class="cflist">' + opts.items.map(v =>
+      '<label class="cfi"><input type="checkbox" value="' + esc(v) + '"' + (opts.chosen[v] ? ' checked' : '') + '><span>' +
+      esc(v) + '</span><i>' + (opts.counts[v] || 0) + '</i></label>').join('') + '</div>' +
+    '<div class="cff"><button class="btn sm" data-cf="clear">Clear</button><button class="btn sm" data-cf="all">Select all</button><button class="btn pri sm" data-cf="apply">Apply</button></div>';
+  document.body.appendChild(pop);
+  cfOpen = { pop };
+  const search = pop.querySelector('.cfsearch');
+  search.oninput = () => {
+    const q = search.value.toLowerCase();
+    pop.querySelectorAll('.cfi').forEach(l => {
+      l.style.display = l.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
+    });
+  };
+  pop.querySelector('.cfx').onclick = closeColFilter;
+  pop.addEventListener('click', e => {
+    const b = e.target.closest('[data-cf]');
+    if (!b) return;
+    const boxes = Array.from(pop.querySelectorAll('.cfi input'));
+    if (b.dataset.cf === 'clear') { boxes.forEach(x => { x.checked = false; }); return; }
+    if (b.dataset.cf === 'all') { boxes.forEach(x => { x.checked = true; }); return; }
+    const vals = boxes.filter(x => x.checked).map(x => x.value);
+    closeColFilter();
+    opts.onApply(vals.length === boxes.length ? [] : vals);
+  });
+  setTimeout(() => search.focus(), 40);
+}
+function openColFilter(sheet, k, anchor) {
+  const sc = SCHEMAS[sheet], s = st(sheet);
+  const col = sc.cols.find(c => c.k === k);
+  if (!col) return;
+  const counts = {};
+  rowsOf(sheet).forEach(r => {
+    const raw = col.book ? bookNameFor(r[col.book]) : r[k];
+    const v = (raw === null || raw === undefined || raw === '') ? '(empty)' : String(raw);
+    counts[v] = (counts[v] || 0) + 1;
+  });
+  const items = sortFilterValues(Object.keys(counts));
+  const chosen = {};
+  (s.colFilters[k] || []).forEach(v => { chosen[String(v)] = 1; });
+  buildFilterPop({
+    title: col.l, items, counts, chosen, anchor,
+    onApply: vals => {
+      if (!vals.length) delete s.colFilters[k]; else s.colFilters[k] = vals;
+      s.page = 1;
+      renderTable(sheet);
+    }
+  });
+}
+function openBookFilter(colIndex, anchor) {
+  const B = UI.book;
+  const counts = {};
+  B.rows.forEach(x => {
+    const raw = x.v[colIndex - 1];
+    const v = (raw === null || raw === undefined || raw === '') ? '(empty)' : String(raw);
+    counts[v] = (counts[v] || 0) + 1;
+  });
+  const items = sortFilterValues(Object.keys(counts));
+  const chosen = {};
+  (B.colFilters[colIndex] || []).forEach(v => { chosen[String(v)] = 1; });
+  buildFilterPop({
+    title: B.headers[colIndex - 1] || ('Column ' + colIndex), items, counts, chosen, anchor,
+    onApply: vals => {
+      if (!vals.length) delete B.colFilters[colIndex]; else B.colFilters[colIndex] = vals;
+      B.page = 1;
+      paintMudran();
+    }
+  });
+}
+document.addEventListener('mousedown', e => {
+  if (!cfOpen) return;
+  if (cfOpen.pop.contains(e.target)) return;
+  if (e.target.closest('[data-act="colfilter"]')) return;
+  closeColFilter();
+});
+
+/* --------------------------------------------------------- Mudran Orders tab */
+const BK_KEY = t => 'iew.bk.' + t;
+function loadBookCache(tab) {
+  try { const raw = localStorage.getItem(BK_KEY(tab)); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+function saveBookCache(tab, headers, rows) {
+  try { localStorage.setItem(BK_KEY(tab), JSON.stringify({ t: Date.now(), headers, rows })); }
+  catch (e) { try { localStorage.removeItem(BK_KEY(tab)); } catch (x) {} }
+}
+function applyBookOpen(r, quiet) {
+  const B = UI.book;
+  if (!B) return;
+  B.tabs = r.tabs || B.tabs;
+  B.tab = r.tab || B.tab;
+  B.headers = r.headers || [];
+  B.rows = r.rows || [];
+  B.fetchedAt = Date.now();
+  B.updated = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  saveBookCache(B.tab, B.headers, B.rows);
+  if (!quiet) paintMudran();
+}
+async function renderMudran() {
+  if (!UI.book) UI.book = { tab: 'All Book Data', tabs: [], headers: [], rows: [], q: '', bookQ: '', figQ: '', page: 1, size: 50, updated: '', loading: false, editing: null, colFilters: {}, filtersOn: false };
+  const B = UI.book;
+
+  if (!B.headers.length) {
+    const cached = loadBookCache(B.tab);
+    if (cached && cached.rows && cached.rows.length) {
+      B.headers = cached.headers || [];
+      B.rows = cached.rows || [];
+      B.updated = new Date(cached.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      paintMudran();
+      paintMudranRefreshing();
+    } else {
+      $('#view').innerHTML = '<div class="card"><div class="card-b"><div class="empty">' +
+        '<span class="spin" style="border-color:#e5e7eb;border-top-color:#f7941d"></span>' +
+        '<div style="margin-top:10px">Opening Mudran Orders…</div>' +
+        '<div class="note">The book master is large, so the first visit takes a moment. It is cached after that.</div></div></div></div>';
+    }
+  }
+
+  try {
+    const r = await apiCall('bookOpen', { token: token(), tab: B.tab });
+    applyBookOpen(r);
+  } catch (e) {
+    if (!B.rows.length) {
+      const outdated = /Unknown action/i.test(e.message || '');
+      $('#view').innerHTML = '<div class="card"><div class="card-b"><div class="empty">' +
+        (outdated
+          ? '<b>The Apps Script backend needs updating</b>This deployment is older than v1.6 — paste the new Code.gs, then Deploy → Manage deployments → pencil → Version: New version → Deploy.' +
+            '<div style="margin-top:12px"><button class="btn pri sm" data-act="book-retry">Retry</button></div>'
+          : '<b>Could not open Mudran Orders</b>' + esc(e.message) +
+            '<div style="margin-top:12px"><button class="btn sm" data-act="book-retry">Retry</button></div>') +
+        '</div></div></div>';
+      return;
+    }
+    toast('Showing the saved copy — ' + e.message, 'warn');
+  }
+  paintMudran();
+  startBookTimer();
+}
+function paintMudranRefreshing() {
+  const el = document.querySelector('#view .note');
+  if (el) el.textContent = 'refreshing from the sheet…';
+}
+function paintMudran() {
+  const B = UI.book;
+  const bookCol = B.headers.findIndex(h => /book\s*code|कोड/i.test(String(h || '')));
+  const figCol = B.headers.findIndex(h => /fig\s*code/i.test(String(h || '')));
+  const q = (B.q || '').toLowerCase();
+  let rows = B.rows;
+  if (B.bookQ && bookCol >= 0) {
+    const v = B.bookQ.toLowerCase();
+    rows = rows.filter(x => String(x.v[bookCol] === null || x.v[bookCol] === undefined ? '' : x.v[bookCol]).toLowerCase().indexOf(v) >= 0);
+  }
+  if (B.figQ && figCol >= 0) {
+    const v = B.figQ.toLowerCase();
+    rows = rows.filter(x => String(x.v[figCol] === null || x.v[figCol] === undefined ? '' : x.v[figCol]).toLowerCase().indexOf(v) >= 0);
+  }
+  const cf = B.colFilters || {};
+  Object.keys(cf).forEach(ci => {
+    const vals = cf[ci];
+    if (!vals || !vals.length) return;
+    const set = {};
+    vals.forEach(v => { set[String(v)] = 1; });
+    rows = rows.filter(x => {
+      const raw = x.v[Number(ci) - 1];
+      const v = (raw === null || raw === undefined || raw === '') ? '(empty)' : String(raw);
+      return !!set[v];
+    });
+  });
+  if (q) rows = rows.filter(x => x.v.some(v => String(v === null || v === undefined ? '' : v).toLowerCase().indexOf(q) >= 0));
+  const pages = Math.max(1, Math.ceil(rows.length / B.size));
+  if (B.page > pages) B.page = pages;
+  const start = (B.page - 1) * B.size;
+  const slice = rows.slice(start, start + B.size);
+  const editable = can('edit');
+  const head = B.headers.map(h => '<th>' + esc(h || '—') + '</th>').join('');
+  let bFilterRow = '';
+  if (B.filtersOn) {
+    bFilterRow = '<tr class="frow">' + B.headers.map((h, i) => {
+      const picked = (B.colFilters[i + 1] || []).length;
+      return '<th class="fth"><button class="fbtn' + (picked ? ' on' : '') + '" data-act="bookfilter" data-c="' + (i + 1) + '">' +
+        (picked ? picked + ' selected' : 'All') + ' <span>▾</span></button></th>';
+    }).join('') + '</tr>';
+  }
+  const body = slice.map(x => '<tr>' + x.v.map((v, i) => {
+    const empty = v === null || v === undefined || v === '';
+    return '<td class="bc' + (editable ? ' ed' : '') + '" data-act="bcell" data-r="' + x.r + '" data-c="' + (i + 1) +
+      '" title="' + esc(v) + '">' + (empty ? '<span class="muted">—</span>' : esc(v)) + '</td>';
+  }).join('') + '</tr>').join('');
+
+  $('#view').innerHTML =
+    '<div class="card" style="margin-bottom:14px"><div class="toolbar" style="border-radius:var(--r) var(--r) 0 0">' +
+      B.tabs.map(t => '<button class="btn sm' + (t === B.tab ? ' dark' : '') + '" data-act="book-tab" data-tab="' + esc(t) + '">' + esc(t) + '</button>').join('') +
+      '<div style="flex:1"></div>' +
+      '<button class="filt-toggle' + (B.filtersOn ? ' on' : '') + '" data-act="toggle-book-filters"><span class="ft-sw"></span>Filters</button>' +
+      '<button class="btn sm" data-act="book-refresh">' + svg('refresh', 'icn') + 'Refresh</button>' +
+    '</div>' +
+    '<div class="toolbar" style="border-radius:0">' +
+      '<div class="search">' + svg('search') + '<input class="input" id="bookQ" placeholder="Search ' + esc(B.tab) + '…" value="' + esc(B.q) + '"></div>' +
+      (bookCol >= 0 ? '<div class="search" style="max-width:170px">' + svg('search') + '<input class="input" id="bkCodeQ" placeholder="Book code…" value="' + esc(B.bookQ || '') + '"></div>' : '') +
+      (figCol >= 0 ? '<div class="search" style="max-width:170px">' + svg('search') + '<input class="input" id="figCodeQ" placeholder="Fig code…" value="' + esc(B.figQ || '') + '"></div>' : '') +
+      '<span class="chip">' + fmtNum(B.rows.length, 0) + ' rows</span>' +
+      '<span class="chip">' + fmtNum(B.headers.length, 0) + ' columns</span>' +
+      '<div style="flex:1"></div>' +
+      '<span class="note">auto-refresh 60s · last sync ' + esc(B.updated || '—') + '</span>' +
+      (editable ? '' : '<span class="badge">read only</span>') +
+    '</div>' +
+    '<div class="tablewrap" style="max-height:calc(100vh - 330px)"><table class="data"><thead><tr>' + head + '</tr>' + bFilterRow + '</thead><tbody>' +
+      (body || '<tr><td colspan="' + Math.max(1, B.headers.length) + '"><div class="empty">No rows</div></td></tr>') +
+    '</tbody></table></div>' +
+    '<div class="pager"><span>Showing <b>' + (rows.length ? start + 1 : 0) + '–' + Math.min(start + B.size, rows.length) + '</b> of <b>' + rows.length.toLocaleString('en-IN') + '</b></span>' +
+      '<div class="spacer"></div>' +
+      '<select class="select" data-act="book-size" style="width:auto;padding:5px 26px 5px 9px;font-size:12px">' +
+        [25, 50, 100, 200].map(n => '<option value="' + n + '"' + (B.size === n ? ' selected' : '') + '>' + n + ' / page</option>').join('') + '</select>' +
+      '<div class="pg">' +
+        '<button ' + (B.page === 1 ? 'disabled' : '') + ' data-act="book-page" data-p="' + (B.page - 1) + '">‹</button>' +
+        '<button class="on">' + B.page + '</button>' +
+        '<button ' + (B.page === pages ? 'disabled' : '') + ' data-act="book-page" data-p="' + (B.page + 1) + '">›</button>' +
+      '</div></div>' +
+    '</div>';
+  const refocus = id => { const n = $('#' + id); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
+  const qi = $('#bookQ');
+  if (qi) qi.oninput = debounce(e => { UI.book.q = e.target.value; UI.book.page = 1; paintMudran(); refocus('bookQ'); }, 250);
+  const bqi = $('#bkCodeQ');
+  if (bqi) bqi.oninput = debounce(e => { UI.book.bookQ = e.target.value; UI.book.page = 1; paintMudran(); refocus('bkCodeQ'); }, 180);
+  const fqi = $('#figCodeQ');
+  if (fqi) fqi.oninput = debounce(e => { UI.book.figQ = e.target.value; UI.book.page = 1; paintMudran(); refocus('figCodeQ'); }, 180);
+}
+function startBookTimer() {
+  if (UI.bookTimer) clearInterval(UI.bookTimer);
+  UI.bookTimer = setInterval(async () => {
+    if (UI.page !== 'mudran' || document.hidden) return;
+    if (UI.book && UI.book.editing) return;
+    try {
+      const keep = UI.book.page;
+      const r = await apiCall('bookOpen', { token: token(), tab: UI.book.tab });
+      applyBookOpen(r, true);
+      UI.book.page = keep;
+      paintMudran();
+    } catch (e) {}
+  }, 60000);
+}
+async function startBookEdit(td) {
+  const B = UI.book;
+  if (!can('edit') || B.editing) return;
+  const r = Number(td.dataset.r), c = Number(td.dataset.c);
+  const cell = (B.rows.find(x => x.r === r) || { v: [] }).v[c - 1];
+  const old = cell === null || cell === undefined ? '' : String(cell);
+  B.editing = { r, c };
+  td.innerHTML = '<input class="cellinput">';
+  const inp = td.querySelector('input');
+  inp.value = old;
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = async save => {
+    if (done) return;
+    done = true;
+    B.editing = null;
+    const val = inp.value;
+    if (!save || val === old) { paintMudran(); return; }
+    td.innerHTML = '<span class="spin" style="border-color:#cbd5e1;border-top-color:#0b6bcb"></span>';
+    try {
+      await apiCall('bookUpdate', { token: token(), tab: B.tab, r, c, value: val });
+      const row = B.rows.find(x => x.r === r);
+      if (row) row.v[c - 1] = val;
+      toast('Saved to Mudran Orders.', 'ok');
+      if (B.tab === 'All Book Data') { try { const b = await apiCall('books', { token: token() }); if (b.map) DB.bookMap = { ts: Date.now(), count: Object.keys(b.map).length, map: b.map }; saveDB(true); } catch (e) {} }
+    } catch (e) { toast(e.message, 'bad'); }
+    paintMudran();
+  };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') finish(true); if (ev.key === 'Escape') finish(false); };
+  inp.onblur = () => finish(true);
+}
+
+/* ------------------------------------------------------------ interaction */
+async function withBusy(btn, label, fn) {
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>' + label;
+  try { return await fn(); }
+  catch (e) { toast(e.message, 'bad'); }
+  finally { btn.disabled = false; btn.innerHTML = old; }
+}
+
+function passwordDialog() {
+  $('#modalRoot').innerHTML =
+    '<div class="mback" data-act="close"></div>' +
+    '<div class="modal" style="width:min(520px,94vw)">' +
+      '<div class="modal-h"><h3>Change password</h3><button class="x" data-act="close">' + svg('close', 'icn') + '</button></div>' +
+      '<div class="modal-b">' +
+        '<div class="field"><label class="fl">Current password</label><input class="input" type="password" id="pwOld"></div>' +
+        '<div class="field"><label class="fl">New password</label><input class="input" type="password" id="pwNew"></div>' +
+        '<div class="field"><label class="fl">Repeat new password</label><input class="input" type="password" id="pwNew2"></div>' +
+        '<div class="note" id="pwMsg"></div>' +
+      '</div>' +
+      '<div class="modal-f"><div class="spacer"></div>' +
+        '<button class="btn" data-act="close">Cancel</button>' +
+        '<button class="btn pri" data-act="change-pwd-save">Save password</button></div>' +
+    '</div>';
+  $('#modalRoot').classList.add('on');
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const act = t.dataset.act, sheet = t.dataset.sheet, id = t.dataset.id;
+  try {
+    if (act === 'new') {
+      if (!can('enter')) return toast('You do not have entry rights — ask an administrator.', 'bad');
+      openForm(sheet, null);
+    }
+    else if (act === 'edit') {
+      if (!can('edit')) return toast('You do not have edit rights — ask an administrator.', 'bad');
+      openForm(sheet, id);
+    }
+    else if (act === 'del') {
+      if (!can('del')) return toast('You do not have delete rights — ask an administrator.', 'bad');
+      const r = rowsOf(sheet).find(x => x.id === id);
+      const label = r ? (r.code || r.bookCode || '') + (r.date ? ' · ' + fmtDate(r.date) : '') : '';
+      if (confirm('Delete this ' + SCHEMAS[sheet].label + ' entry' + (label ? ' (' + label + ')' : '') + '?\n\nThis removes the row from the Google Sheet.')) deleteRow(sheet, id);
+    }
+    else if (act === 'close') { closeModal(); }
+    else if (act === 'save') { saveForm(sheet, id || null); }
+    else if (act === 'sort') {
+      const s = st(sheet);
+      if (s.sort && s.sort.k === t.dataset.k) s.sort.dir *= -1; else s.sort = { k: t.dataset.k, dir: 1 };
+      renderTable(sheet);
+    }
+    else if (act === 'page') { const s = st(sheet); s.page = Math.max(1, Number(t.dataset.p)); renderTable(sheet); }
+    else if (act === 'clearfilters') {
+      const s = st(sheet); s.q = ''; s.codeQ = ''; s.facets = {}; s.from = ''; s.to = ''; s.page = 1;
+      renderSheetPage(sheet);
+    }
+    else if (act === 'dash-preset') { setDashPreset(t.dataset.p); }
+    else if (act === 'toggle-stats') {
+      const D = dashState();
+      D.showStats = !D.showStats;
+      saveDashPrefs(D);
+      renderDashboard();
+    }
+    else if (act === 'pivot-mode') {
+      const D = dashState();
+      D.mode = t.dataset.m === 'imp' ? 'imp' : 'weight';
+      saveDashPrefs(D);
+      renderDashboard();
+    }
+    else if (act === 'pivot-csv') {
+      const D = dashState(), isImp = D.mode === 'imp';
+      const rows = {}, mset = {};
+      dashRows('printing').forEach(r => {
+        const m = monthKey(r.date); if (!m) return;
+        const mc2 = r.machine || '—'; mset[m] = 1;
+        rows[mc2] = rows[mc2] || {};
+        rows[mc2][m] = (rows[mc2][m] || 0) + (isImp ? num(r.impression) : num(r.weight));
+      });
+      const months = Object.keys(mset).sort();
+      const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+      const lines = [['Machine'].concat(months).concat(['Total']).map(q).join(',')];
+      Object.keys(rows).forEach(m => {
+        const vals = months.map(x => isImp ? (rows[m][x] || 0) : rnd((rows[m][x] || 0) / 1000, 3));
+        const tot = vals.reduce((a, b) => a + b, 0);
+        lines.push([m].concat(vals).concat([rnd(tot, 3)]).map(q).join(','));
+      });
+      download('machine-month-' + (isImp ? 'impressions' : 'weight') + '-' + todayISO() + '.csv', '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+      toast('Pivot exported as CSV.', 'ok');
+    }
+    else if (act === 'toggle-filters') {
+      UI.filtersOn[sheet] = !UI.filtersOn[sheet];
+      renderSheetPage(sheet);
+    }
+    else if (act === 'colfilter') { openColFilter(sheet, t.dataset.k, t); }
+    else if (act === 'book-tab') {
+      closeColFilter();
+      UI.book.tab = t.dataset.tab; UI.book.page = 1; UI.book.colFilters = {}; UI.book.bookQ = ''; UI.book.figQ = '';
+      $('#view').innerHTML = '<div class="card"><div class="card-b"><div class="empty">Loading ' + esc(t.dataset.tab) + '…</div></div></div>';
+      const cached = loadBookCache(t.dataset.tab);
+      if (cached && cached.rows) {
+        UI.book.headers = cached.headers || []; UI.book.rows = cached.rows || []; UI.book.tab = t.dataset.tab;
+        UI.book.updated = new Date(cached.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        paintMudran();
+      }
+      try {
+        const r = await apiCall('bookOpen', { token: token(), tab: t.dataset.tab });
+        applyBookOpen(r);
+      } catch (e) { toast(e.message, 'bad'); if (!UI.book.rows.length) renderMudran(); }
+    }
+    else if (act === 'book-retry') { UI.book = null; renderMudran(); }
+    else if (act === 'toggle-book-filters') { UI.book.filtersOn = !UI.book.filtersOn; paintMudran(); }
+    else if (act === 'bookfilter') { openBookFilter(Number(t.dataset.c), t); }
+    else if (act === 'book-refresh') {
+      await withBusy(t, 'Refreshing…', async () => {
+        const r = await apiCall('bookOpen', { token: token(), tab: UI.book.tab });
+        applyBookOpen(r);
+        toast('Mudran Orders refreshed.', 'ok');
+      });
+    }
+    else if (act === 'book-page') { UI.book.page = Math.max(1, Number(t.dataset.p)); paintMudran(); }
+    else if (act === 'bcell') { startBookEdit(t); }
+    else if (act === 'export-json') { exportBackup(); }
+    else if (act === 'export-all-csv') { SHEET_ORDER.forEach((k, i) => setTimeout(() => exportSheetCSV(k, false), i * 350)); }
+    else if (act === 'import-json') { importBackup(); }
+    else if (act === 'logout') {
+      try { await apiCall('logout', { token: token() }); } catch (err) {}
+      saveSession(null);
+      showAuth('Signed out.', 'ok');
+      return;
+    }
+    else if (act === 'change-pwd') { passwordDialog(); }
+    else if (act === 'change-pwd-save') {
+      const oldP = $('#pwOld').value, n1 = $('#pwNew').value, n2 = $('#pwNew2').value;
+      if (n1 !== n2) { $('#pwMsg').innerHTML = '<span style="color:#b91c1c">The new passwords do not match.</span>'; return; }
+      try {
+        await apiCall('changePassword', { token: token(), oldPassword: oldP, newPassword: n1 });
+        closeModal(); toast('Password changed.', 'ok');
+      } catch (err) { $('#pwMsg').innerHTML = '<span style="color:#b91c1c">' + esc(err.message) + '</span>'; }
+    }
+    else if (act === 'reload-data') {
+      await withBusy(t, 'Reloading…', async () => { await bootstrapAll(); paintNav(); route(); toast('Data reloaded from the sheet.', 'ok'); });
+    }
+    else if (act === 'backend-setup') { openBackendSetup(); }
+    else if (act === 'backend-save') {
+      const v = $('#backendUrlInput').value.trim();
+      const bad = v ? urlProblem(v) : '';
+      if (bad) { $('#backendTest').innerHTML = '<span class="badge bad">not saved</span> ' + esc(bad); return; }
+      DB.settings.backendUrl = v; saveDB(true);
+      closeModal(); paintBackendState();
+      authMsg(v ? 'Backend URL saved. You can sign in now.' : 'Backend URL cleared.', v ? 'ok' : '');
+      if (SESSION) { SESSION.backend = v; saveSession(SESSION); }
+    }
+    else if (act === 'backend-test') { backendTest($('#backendUrlInput').value.trim() || backendUrl()); }
+    else if (act === 'backend-init') {
+      const url = ($('#backendUrlInput') && $('#backendUrlInput').value.trim()) || backendUrl();
+      if (url && url !== backendUrl()) { DB.settings.backendUrl = url; saveDB(true); }
+      const el = $('#backendTest');
+      el.innerHTML = '<span class="spin"></span> Creating tabs and the first admin…';
+      try {
+        const r = await apiCall('init', {});
+        el.innerHTML = '<span class="badge ok">initialised</span> ' + esc(r.message || 'Done') +
+          '<div class="note" style="margin-top:6px">Now sign in with <b>admin</b> / <b>admin123</b> and change the password.</div>';
+        toast('Backend initialised. Sign in as admin / admin123.', 'ok');
+      } catch (e) {
+        el.innerHTML = '<span class="badge bad">failed</span> ' + esc(e.message);
+      }
+    }
+    else if (act === 'backend-save-inline') {
+      const v = $('#setBackend').value.trim();
+      const bad = v ? urlProblem(v) : '';
+      if (bad) { const el = $('#backendTest'); if (el) el.innerHTML = '<span class="badge bad">not saved</span> ' + esc(bad); return; }
+      DB.settings.backendUrl = v; saveDB(true);
+      toast('Backend URL saved.', 'ok');
+      if (SESSION) { SESSION.backend = DB.settings.backendUrl; saveSession(SESSION); }
+      renderSettings();
+    }
+    else if (act === 'backend-test-inline') { backendTest($('#setBackend').value.trim() || backendUrl()); }
+    else if (act === 'initial-upload') {
+      if (!confirm('Replace the contents of the seven tabs with the 5,864 rows from the master workbook?\n\nEach tab is cleared first, then filled in the original column order.')) return;
+      await withBusy(t, 'Uploading…', async () => {
+        const n = await uploadSeed();
+        paintNav(); route();
+        toast(n.toLocaleString('en-IN') + ' rows uploaded to the sheet.', 'ok');
+      });
+    }
+    else if (act === 'books-refresh') {
+      await withBusy(t, 'Refreshing…', async () => {
+        const r = await apiCall('books', { token: token() });
+        DB.bookMap = { ts: Date.now(), count: Object.keys(r.map || {}).length, map: r.map || {} };
+        saveDB(true); if (UI.sheet) renderSheetPage(UI.sheet); renderSettings();
+        toast('Book names refreshed.', 'ok');
+      });
+    }
+    else if (act === 'user-new') { newUserDialog(); }
+    else if (act === 'user-create') {
+      const msg = $('#nuMsg');
+      try {
+        await apiCall('addUser', {
+          token: token(), userId: $('#nuId').value.trim(), name: $('#nuName').value.trim(),
+          password: $('#nuPass').value, enter: $('#nuEnter').checked,
+          edit: $('#nuEdit').checked, del: $('#nuDel').checked,
+          seeSpecial: $('#nuSpecial').checked
+        });
+        closeModal(); toast('User created.', 'ok'); await renderUsers();
+      } catch (err) { msg.innerHTML = '<span style="color:#b91c1c">' + esc(err.message) + '</span>'; }
+    }
+    else if (act === 'user-reset') {
+      const pwd = prompt('New password for "' + t.dataset.user + '" (at least 6 characters):');
+      if (!pwd) return;
+      try { await apiCall('resetPassword', { token: token(), userId: t.dataset.user, newPassword: pwd }); toast('Password reset.', 'ok'); }
+      catch (err) { toast(err.message, 'bad'); }
+    }
+    else if (act === 'user-del') {
+      if (!confirm('Delete the account "' + t.dataset.user + '"? Their entries stay in the sheet.')) return;
+      try { await apiCall('deleteUser', { token: token(), userId: t.dataset.user }); toast('User deleted.', 'warn'); await renderUsers(); }
+      catch (err) { toast(err.message, 'bad'); }
+    }
+  } catch (err) {
+    console.error(err);
+    toast(err.message || 'Something went wrong.', 'bad');
+  }
+});
+
+document.addEventListener('change', async e => {
+  const bookSize = e.target.closest('[data-act="book-size"]');
+  if (bookSize) { UI.book.size = Number(bookSize.value); UI.book.page = 1; paintMudran(); return; }
+  const sizeSel = e.target.closest('[data-act="size"]');
+  if (sizeSel) { const s = st(sizeSel.dataset.sheet); s.size = Number(sizeSel.value); s.page = 1; renderTable(sizeSel.dataset.sheet); return; }
+  const rightsBox = e.target.closest('[data-act="rights"]');
+  if (rightsBox) {
+    const patch = {};
+    patch[rightsBox.dataset.k] = rightsBox.checked;
+    await setRights(rightsBox.dataset.user, patch);
+    return;
+  }
+  if (e.target.id === 'setBackend') { DB.settings.backendUrl = e.target.value.trim(); saveDB(true); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'setBackend') { DB.settings.backendUrl = e.target.value.trim(); saveDB(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#modalRoot').classList.contains('on')) closeModal();
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && $('#modalRoot').classList.contains('on')) {
+    const b = $('#modalRoot [data-act="save"]');
+    if (b) b.click();
+  }
+});
+
+function importBackup() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try {
+        const d = JSON.parse(fr.result);
+        if (!d.sheets) throw new Error('This file is not an Indus Entry Works backup.');
+        toast('Backup opened — it is read-only here. The sheet stays the master copy.', 'warn');
+        SHEET_ORDER.forEach(k => { if (Array.isArray(d.sheets[k])) DB.sheets[k] = d.sheets[k]; });
+        invalidateCaches(); saveDB(true); paintNav(); route();
+      } catch (err) { toast(err.message, 'bad'); }
+    };
+    fr.readAsText(f);
+  };
+  inp.click();
+}
+
+/* ---------------------------------------------------------------- startup */
+async function enterApp() {
+  document.body.classList.add('authed');
+  const msg = $('#authMsg'); if (msg) msg.textContent = '';
+  const hasCache = totalRows() > 0;
+  if (hasCache) { paintNav(); route(); }
+  const loading = $('#loadScreen');
+  if (loading) loading.classList.add('on');
+  try {
+    await bootstrapAll();
+  } catch (e) {
+    OFFLINE = true;
+    toast(hasCache ? 'Showing the last saved copy — ' + e.message : 'Could not load data: ' + e.message, 'warn');
+  } finally {
+    if (loading) loading.classList.remove('on');
+  }
+  paintNav();
+  route();
+  setTimeout(prefetchBooks, 1500);
+  if (totalRows() === 0) {
+    if (isAdmin()) toast('The sheet is empty. Open Settings → “Upload starting data” to load the master workbook rows.', 'warn');
+    else toast('The sheet is empty — ask an administrator to upload the starting data.', 'warn');
+  }
+}
+
+async function prefetchBooks() {
+  if (!token()) return;
+  if (loadBookCache('All Book Data')) return;
+  if (UI.page === 'mudran') return;
+  try {
+    const r = await apiCall('bookOpen', { token: token(), tab: 'All Book Data' });
+    saveBookCache(r.tab || 'All Book Data', r.headers || [], r.rows || []);
+  } catch (e) {}
+}
+
+async function boot() {
+  DB = loadDB();
+  loadSession();
+  const lf = $('#loginForm'), sf = $('#signupForm');
+  if (lf) lf.addEventListener('submit', submitLogin);
+  if (sf) sf.addEventListener('submit', submitSignup);
+  $$('[data-authtab]').forEach(b => { b.onclick = () => switchAuthTab(b.dataset.authtab); });
+  const bb = $('#btnBackend'); if (bb) bb.onclick = openBackendSetup;
+  $('#btnNewTop').onclick = () => { if (UI.sheet && can('enter')) openForm(UI.sheet, null); };
+  $('#btnExportPage').onclick = () => { if (UI.sheet) exportSheetCSV(UI.sheet, true); };
+  $('#syncPill').onclick = () => go('#/settings');
+  window.addEventListener('hashchange', route);
+
+  if (!backendUrl()) { showAuth('Set the backend URL to get started — the link is below the sign-in box.', ''); return; }
+  if (!SESSION || !SESSION.token) { showAuth('', ''); return; }
+  try {
+    const r = await apiCall('me', { token: SESSION.token });
+    SESSION.user = r.user; SESSION.backend = backendUrl(); saveSession(SESSION);
+    await enterApp();
+  } catch (e) {
+    saveSession(null);
+    showAuth(e.message || 'Please sign in again.', 'bad');
+  }
+}
+document.addEventListener('DOMContentLoaded', boot);
+
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
